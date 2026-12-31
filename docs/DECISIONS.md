@@ -100,3 +100,6 @@ With one currency, a weak player could be locked out of missions or a strong one
 
 ### 33. Hard versions instead of rising difficulty (2026-12-31)
 Upgrades make missions easier, which would leave a finished game with nothing to try. Raising the difficulty along with the ship would make upgrades pointless. A separate hard version keeps the normal mission as it was and gives the better ship a purpose.
+
+### 34. Record the path, not the key presses (2026-12-31)
+A log of inputs is smaller, but replays a different flight as soon as the ship, a mission or the physics is tuned, and browsers may round differently. Snapshots of position, velocity and direction stay true and need no simulation, so a ghost costs almost nothing per frame. PRD E19 suggests both; inputs can be added when long expeditions need them.

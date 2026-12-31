@@ -2,6 +2,8 @@ import type { BodyRecord } from '../astronomy/bodies';
 import type { State } from '../astronomy/ephemeris';
 import { add, normalize, scale, subtract, type Vec3 } from '../coordinates/vec3';
 import { NO_CONTROLS, reject, rotate, stepFlight, type Controls, type Flight } from './flight';
+import { record, type Recording, type Sample } from './recording';
+import { stepReplay, type Replay } from './replay';
 
 /** One attempt at a mission, with the camera that follows the ship. */
 export interface Pilot {
@@ -12,6 +14,12 @@ export interface Pilot {
    */
   readonly states: BodyRecord<State>;
   readonly controls: Controls;
+  /** This flight so far. */
+  readonly samples: Sample[];
+  /** An earlier flight to race against. */
+  ghost: Recording | undefined;
+  /** Set while a finished flight is shown again. */
+  replay: Replay | undefined;
   /** False during the briefing and while paused. */
   running: boolean;
   viewForward: Vec3;
@@ -42,6 +50,9 @@ export const createPilot = (flight: Flight, states: BodyRecord<State>): Pilot =>
   flight,
   states,
   controls: { ...NO_CONTROLS },
+  samples: [],
+  ghost: undefined,
+  replay: undefined,
   running: false,
   viewForward: flight.forward,
   viewUp: flight.up,
@@ -57,11 +68,16 @@ export const createPilot = (flight: Flight, states: BodyRecord<State>): Pilot =>
 export function stepPilot(pilot: Pilot, deltaSeconds: number, calm: boolean): void {
   const { flight } = pilot;
   const { armour } = flight;
-  if (pilot.running) stepFlight(flight, pilot.controls, pilot.states, deltaSeconds);
+  if (pilot.running) {
+    stepFlight(flight, pilot.controls, pilot.states, deltaSeconds);
+    record(pilot.samples, flight);
+  }
   pilot.jolt = flight.armour < armour ? 1 : pilot.jolt * Math.exp(-5 * deltaSeconds);
   const over = flight.phase === 'won' || flight.phase === 'lost';
   if (over) pilot.ended += deltaSeconds;
-  if (flight.phase === 'won' || pilot.showcase) {
+  if (pilot.replay) {
+    Object.assign(pilot, stepReplay(pilot, pilot.replay, deltaSeconds, calm));
+  } else if (flight.phase === 'won' || pilot.showcase) {
     // A lap of honour around the ship.
     if (!calm) pilot.viewForward = rotate(pilot.viewForward, pilot.viewUp, VICTORY_TURN_RATE * deltaSeconds);
   } else {
@@ -72,7 +88,7 @@ export function stepPilot(pilot: Pilot, deltaSeconds: number, calm: boolean): vo
   }
   const ease = 1 - Math.exp(-4 * deltaSeconds);
   const zoomGoal = flight.boosting && !over && !calm ? WIDE_BOOST : WIDE;
-  pilot.zoom += (zoomGoal - pilot.zoom) * ease;
+  if (!pilot.replay) pilot.zoom += (zoomGoal - pilot.zoom) * ease;
   pilot.bank += ((over ? 0 : flight.yawRate * 0.55) - pilot.bank) * ease;
 }
 

@@ -1,5 +1,6 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import type { Loss } from '../engines/flight/flight';
+import { loadRun, secondsOf } from '../engines/flight/recording';
 import { MISSIONS } from '../engines/flight/missions';
 import { canBuy, isOpen, totalStars, versionOf } from '../engines/flight/progress';
 import { UPGRADE_IDS } from '../engines/flight/upgrades';
@@ -34,7 +35,11 @@ export function FlightCard() {
   const flight = useUiStore((s) => s.flight);
   const progress = useUiStore((s) => s.progress);
   const saved = useUiStore((s) => s.progressSaved);
-  const { fly, pauseFlight, openMission, chooseMission, openHangar } = useUiStore.getState();
+  const { fly, pauseFlight, openMission, chooseMission, openHangar, watchFlight, toggleGhost } = useUiStore.getState();
+  const ghost = useUiStore((s) => s.ghost);
+  const id = flight?.id;
+  const isHard = flight?.hard ?? false;
+  const run = useMemo(() => (id ? loadRun(window.localStorage, id, isHard) : undefined), [id, isHard]);
   const main = useRef<HTMLButtonElement>(null);
   const stage = flight?.stage ?? 'briefing';
   useEffect(() => {
@@ -52,6 +57,7 @@ export function FlightCard() {
   const upgrade = UPGRADE_IDS.some((id) => canBuy(progress, id)) && (
     <button type="button" className="offer" onClick={openHangar}>Upgrade ship</button>
   );
+  const watch = <button type="button" onClick={() => watchFlight(true)}>Watch replay</button>;
   const points = <p className="points">+{flight.points ?? 0} points</p>;
   const [title, text] = LOSSES[flight.loss ?? 'crash'];
   const { seconds = 0, stars = 1, previous } = flight;
@@ -67,6 +73,12 @@ export function FlightCard() {
           <p>{mission.briefing}{hard && ' The rings of light are smaller and the clock is shorter.'}</p>
           <p className="danger-text">{mission.danger}</p>
           <Controls />
+          {run && (
+            <p>
+              {ghost ? `Race the blue ship: your flight of ${secondsOf(run).toFixed(1)} s, drawn bigger than it is. ` : 'You fly alone. '}
+              <button type="button" className="link" onClick={toggleGhost}>{ghost ? 'Fly alone' : 'Race your best flight'}</button>
+            </p>
+          )}
           <div className="buttons">
             <button type="button" className="primary" ref={main} onClick={fly}>Start</button>
             <button type="button" onClick={chooseMission}>All missions</button>
@@ -94,6 +106,7 @@ export function FlightCard() {
           {points}
           <div className="buttons">
             <button type="button" className="primary" ref={main} onClick={fly}>Try again</button>
+            {watch}
             {upgrade}
             <button type="button" onClick={chooseMission}>All missions</button>
           </div>
@@ -122,6 +135,7 @@ export function FlightCard() {
           <div className="buttons">
             {nextOpen && <button type="button" className="primary" ref={main} onClick={() => openMission(next.id, hard)}>Next: {next.title}</button>}
             <button type="button" className={nextOpen ? '' : 'primary'} ref={nextOpen ? undefined : main} onClick={fly}>Fly again</button>
+            {watch}
             {upgrade}
             <button type="button" onClick={chooseMission}>All missions</button>
           </div>

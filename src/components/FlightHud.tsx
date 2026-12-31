@@ -22,6 +22,9 @@ const LOW_RATIO = 0.07;
 const LAST_SECONDS = 10;
 const ALARM_SECONDS = 0.5;
 const PRAISE_MS = 1100;
+const SPLIT_MS = 1800;
+/** How long a replay stays on its end. */
+const REPLAY_END_SECONDS = { won: 1.2, lost: 2.2 };
 
 function warning(flight: Flight, pilot: Pilot): string {
   const { spec } = flight;
@@ -40,7 +43,7 @@ function Instruments({ sound }: { sound: { readonly current: FlightSound | undef
   const stick = useRef<{ id: number; x: number; y: number; dx: number; dy: number } | undefined>(undefined);
   const touchBoost = useRef(false);
   const id = useUiStore((s) => s.flight?.id ?? 'first-flight');
-  const stage = useUiStore((s) => s.flight?.stage);
+  const stage = useUiStore((s) => (s.flight?.watching ? 'replay' : s.flight?.stage));
   const hard = useUiStore((s) => s.flight?.hard ?? false);
   const armour = useUiStore((s) => s.progress.levels.armour);
   const mission = versionOf(id, hard);
@@ -62,6 +65,7 @@ function Instruments({ sound }: { sound: { readonly current: FlightSound | undef
           swallow.add(e.code);
         }
       } else if (e.repeat) return;
+      else if (e.code === 'Escape' && ui.flight?.watching) ui.watchFlight(false);
       else if (e.code === 'Escape' || e.code === 'KeyP') ui.pauseFlight(flying);
       else if (e.code === 'KeyR' && ui.flight?.stage !== 'briefing') ui.fly();
       else if (e.code === 'KeyM') ui.toggleMuted();
@@ -85,6 +89,7 @@ function Instruments({ sound }: { sound: { readonly current: FlightSound | undef
     let lastAlarm = 0;
     let praiseUntil = 0;
     let praise = '';
+    let splitUntil = 0;
     const find = (name: string) => root.current?.querySelector<HTMLElement>(`[data-part='${name}']`);
     const write = (name: string, text: string) => {
       const element = find(name);
@@ -115,7 +120,7 @@ function Instruments({ sound }: { sound: { readonly current: FlightSound | undef
       const flying = flight.phase === 'flying' && pilot.running;
       for (const event of flight.events.splice(0)) {
         // The first count belongs to the start, not to the briefing.
-        if (!pilot.running) {
+        if (!pilot.running && !pilot.replay) {
           flight.events.push(event);
           break;
         }
@@ -123,14 +128,27 @@ function Instruments({ sound }: { sound: { readonly current: FlightSound | undef
         if (event === 'gate') {
           root.current.querySelector('.gates')?.animate([{ scale: 1.5 }, { scale: 1 }], 350);
         }
+        const gate = flight.nextGate - 1;
+        const [mine, theirs] = [(pilot.replay?.recording ?? flight).gateTimes[gate], pilot.ghost?.gateTimes[gate]];
+        if (event === 'gate' && mine !== undefined && theirs !== undefined) {
+          const gap = mine - theirs;
+          const split = find('split');
+          write('split', `${Math.abs(gap).toFixed(1)} s ${gap <= 0 ? 'ahead' : 'behind'}`);
+          if (split) split.dataset['ahead'] = String(gap <= 0);
+          splitUntil = now + SPLIT_MS;
+        }
         // A hit matters more than a near miss at the same moment.
         if (event === 'hit' || (event === 'near' && !(now < praiseUntil && praise.startsWith('Hit')))) {
           praise = event === 'near' ? 'Close one! Boost up' : 'Hit! The armour held';
           praiseUntil = now + PRAISE_MS;
         }
-        if (event === 'won' || event === 'lost') useUiStore.getState().endFlight();
+        if (!pilot.replay && (event === 'won' || event === 'lost')) useUiStore.getState().endFlight();
       }
-      sound.current?.engine(!flying ? 0 : flight.boosting ? 1 : controls.brake ? 0.2 : 0.45);
+      if (now > splitUntil || flight.phase !== 'flying') write('split', '');
+      if (pilot.replay && (flight.phase === 'won' || flight.phase === 'lost') && pilot.ended > REPLAY_END_SECONDS[flight.phase]) {
+        useUiStore.getState().watchFlight(false);
+      }
+      sound.current?.engine(!(flying || (pilot.replay && flight.phase === 'flying')) ? 0 : flight.boosting ? 1 : controls.brake ? 0.2 : 0.45);
 
       const text = flying ? warning(flight, pilot) : '';
       write('praise', flying && !text && now < praiseUntil ? praise : '');
@@ -201,6 +219,7 @@ function Instruments({ sound }: { sound: { readonly current: FlightSound | undef
       </div>
       <div className="clock">
         <span className="seconds" data-part="time" data-testid="flight-time" />
+        <span className="split" data-part="split" />
         <small>{mission.storm ? 'until the storm' : `★★★ under ${mission.gold} s`}</small>
       </div>
       <p className="gates"><span data-part="gates" data-testid="gates" /> <small>gates</small></p>
@@ -228,10 +247,12 @@ function Instruments({ sound }: { sound: { readonly current: FlightSound | undef
 /** The game part: pick a mission, fly it, and see the result. */
 export function FlightHud() {
   const stage = useUiStore((s) => s.flight?.stage);
+  const watching = useUiStore((s) => s.flight?.watching ?? false);
   const hangar = useUiStore((s) => s.hangar);
   const muted = useUiStore((s) => s.muted);
   const pauseFlight = useUiStore((s) => s.pauseFlight);
   const toggleMuted = useUiStore((s) => s.toggleMuted);
+  const watchFlight = useUiStore((s) => s.watchFlight);
   const sound = useRef<FlightSound>(undefined);
 
   // Browsers allow sound only after a click or key press, and starting a mission is one.
@@ -250,9 +271,11 @@ export function FlightHud() {
       <Instruments sound={sound} />
       <div className="buttons flight-tools">
         <button type="button" onClick={toggleMuted}>{muted ? 'Sound on' : 'Sound off'}</button>
+        {watching && <button type="button" autoFocus onClick={() => watchFlight(false)}>Skip replay</button>}
         {stage === 'flying' && <button type="button" onClick={() => pauseFlight(true)}>Pause</button>}
       </div>
-      {stage !== 'flying' && <FlightCard key={stage} />}
+      {watching && <p className="replay-label">Replay</p>}
+      {stage !== 'flying' && !watching && <FlightCard key={stage} />}
     </div>
   );
 }

@@ -13,6 +13,7 @@ import {
   buy, isOpen, loadProgress, newlyOpen, paintOpen, recordFlight, storeProgress, versionOf, withSaved,
   type Progress,
 } from '../engines/flight/progress';
+import { loadRun, storeRun } from '../engines/flight/recording';
 import { performanceOf, type PaintId, type UpgradeId } from '../engines/flight/upgrades';
 import { loadQuality, storeQuality, type Quality } from '../engines/rendering/quality';
 import {
@@ -25,6 +26,7 @@ import {
   chaseCraft,
   craftDistance,
   enterHangar,
+  endReplay,
   enterMission,
   goTo,
   goToBody,
@@ -33,6 +35,7 @@ import {
   setMap,
   setTime,
   simulation,
+  startReplay,
   stateOf,
   viewJourney,
 } from '../engines/universe/simulation';
@@ -77,6 +80,8 @@ export interface FlightState {
   readonly points?: number;
   /** What this flight opened, in words. */
   readonly opened?: readonly string[];
+  /** The finished flight is being shown again. */
+  readonly watching?: boolean;
 }
 
 interface UiState {
@@ -99,7 +104,11 @@ interface UiState {
   fly: () => void;
   pauseFlight: (paused: boolean) => void;
   endFlight: () => void;
+  watchFlight: (watching: boolean) => void;
   leaveFlight: () => void;
+  /** Race against the best earlier flight. */
+  ghost: boolean;
+  toggleGhost: () => void;
   toggleMuted: () => void;
   /** Following the real clock. The time controls show only when this is false. */
   live: boolean;
@@ -186,16 +195,18 @@ export function currentView(): View {
 }
 
 const MUTED_KEY = 'infinity.muted';
-function loadMuted(): boolean {
+const GHOST_KEY = 'infinity.ghost';
+function loadSwitch(key: string, usual: boolean): boolean {
   try {
-    return window.localStorage.getItem(MUTED_KEY) === 'yes';
+    const saved = window.localStorage.getItem(key);
+    return saved === null ? usual : saved === 'yes';
   } catch {
-    return false;
+    return usual;
   }
 }
-function storeMuted(muted: boolean): void {
+function storeSwitch(key: string, on: boolean): void {
   try {
-    window.localStorage.setItem(MUTED_KEY, muted ? 'yes' : 'no');
+    window.localStorage.setItem(key, on ? 'yes' : 'no');
   } catch {
     // The choice still applies to this visit.
   }
@@ -208,7 +219,7 @@ export const useUiStore = create<UiState>()((set, get) => ({
   hangar: false,
   progress: loadProgress(window.localStorage),
   progressSaved: true,
-  muted: loadMuted(),
+  muted: loadSwitch(MUTED_KEY, false),
   playMissions: () => {
     const [first] = MISSION_IDS;
     if (Object.keys(get().progress.best).length === 0) get().openMission(first);
@@ -260,6 +271,7 @@ export const useUiStore = create<UiState>()((set, get) => ({
             simulation, versionOf(flight.id, flight.hard), performanceOf(get().progress.levels),
           );
     pilot.running = true;
+    pilot.ghost = get().ghost ? loadRun(window.localStorage, flight.id, flight.hard) : undefined;
     set({ flight: { id: flight.id, hard: flight.hard, stage: 'flying' } });
   },
   pauseFlight: (paused) => {
@@ -273,6 +285,8 @@ export const useUiStore = create<UiState>()((set, get) => ({
     const result = simulation.pilot?.flight;
     if (!flight || !result) return;
     const { id, hard } = flight;
+    const { samples } = simulation.pilot ?? { samples: [] };
+    if (result.phase === 'won') storeRun(window.localStorage, id, hard, { samples, gateTimes: result.gateTimes });
     const before = withSaved(window.localStorage, get().progress);
     const { progress, points } = recordFlight(before, id, hard, result);
     const previous = before[hard ? 'hard' : 'best'][id];
@@ -290,13 +304,26 @@ export const useUiStore = create<UiState>()((set, get) => ({
       progressSaved: storeProgress(window.localStorage, progress),
     });
   },
+  watchFlight: (watching) => {
+    const { flight } = get();
+    if (flight?.stage !== 'won' && flight?.stage !== 'lost') return;
+    if (watching) startReplay(simulation);
+    else endReplay(simulation);
+    set({ flight: { ...flight, watching } });
+  },
+  ghost: loadSwitch(GHOST_KEY, true),
+  toggleGhost: () => {
+    const ghost = !get().ghost;
+    storeSwitch(GHOST_KEY, ghost);
+    set({ ghost });
+  },
   leaveFlight: () => {
     get().chooseMission();
     set({ screen: 'explore' });
   },
   toggleMuted: () => {
     const muted = !get().muted;
-    storeMuted(muted);
+    storeSwitch(MUTED_KEY, muted);
     set({ muted });
   },
   live: true,

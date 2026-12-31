@@ -57,6 +57,13 @@ Two rewards with separate jobs, so that neither has to be explained twice.
 - An upgrade must never make a slow player worse. The ground stays fatal at any armour level.
 - Points are only earned by playing. They are not for sale.
 
+## Race and replay
+
+- The fastest finished flight of each mission is the rival. It is always within the player's reach, which no fixed opponent is.
+- The ghost is on by default and can be switched off in the briefing. Its position is true, its size is not: a real ship would be invisible over hundreds of kilometres. The briefing says so.
+- Gates show time ahead or behind, because a ghost behind the player cannot be seen.
+- Replay is offered after a win and after a crash, and earns nothing.
+
 ## Rules for every feature
 
 - Say what is real, calculated or invented, where the player sees it.

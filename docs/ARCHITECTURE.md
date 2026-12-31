@@ -76,6 +76,8 @@ To add a body, add a series to the pipeline and an entry to `BODY_IDS`.
 - `autopilot` exists for tests only.
 - `upgrades.ts` turns upgrade levels into a `Performance`, which `createFlight` takes. A flight never reads saved progress.
 - `progress.ts` holds points, stars, unlocks and storage as pure functions on one `Progress` object. Points spent are derived from the levels, so they cannot disagree. Format version 2, under `infinity.flights`; version 1 is migrated, and a newer version is never overwritten. Before saving, progress is merged with what another tab saved.
+- `recording.ts` keeps a snapshot every 0.2 s and joins them with Hermite curves, within 2% of the smallest gate's radius of the real path. The fastest run of each mission is stored under `infinity.run.<mission>`, version 1, in under 100 kB.
+- `startReplay` swaps `simulation.pilot` for one that follows the recording, and `endReplay` swaps the finished one back. A replay never runs physics or awards points.
 - `enterHangar` shows the ship through a pilot that does not run, with `showcase` set.
 
 ## Events

@@ -86,6 +86,8 @@ export interface Flight {
   countdown: number;
   elapsed: number;
   nextGate: number;
+  /** `elapsed` at each gate passed. */
+  readonly gateTimes: number[];
   position: Vec3;
   velocity: Vec3;
   /** Unit vectors of the ship's nose and roof. */
@@ -198,6 +200,7 @@ export function createFlight(
     countdown: COUNTDOWN_SECONDS,
     elapsed: 0,
     nextGate: 0,
+    gateTimes: [],
     position: course.start,
     velocity: scale(forward, spec.cruise * ship.speed),
     forward,
@@ -342,6 +345,7 @@ function check(flight: Flight, from: Vec3, states: BodyRecord<State>, dt: number
     const through = crossing(from, position, gate.position, gate.normal);
     if (smashed || (through && length(subtract(through, gate.position)) < gate.radiusKm)) {
       flight.nextGate += 1;
+      flight.gateTimes.push(flight.elapsed);
       flight.energy = Math.min(1, flight.energy + GATE_ENERGY);
       if (flight.nextGate === flight.gates.length) {
         flight.phase = 'won';

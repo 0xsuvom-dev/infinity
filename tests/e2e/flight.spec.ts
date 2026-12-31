@@ -36,6 +36,8 @@ test('a new player flies, pauses, crashes and tries again', async ({ page }) => 
 
   await page.keyboard.press('Escape');
   await expect(page.getByRole('region', { name: 'Paused' })).toBeVisible();
+  // The clock is redrawn once more after the pause.
+  await page.waitForTimeout(200);
   const paused = await flightTime(page);
   await page.waitForTimeout(400);
   expect(await flightTime(page)).toBe(paused);
@@ -97,12 +99,26 @@ test('a mission can be won by following the marker', async ({ page }) => {
   await expect(page.getByText(/^\+\d{3} points$/)).toBeVisible();
   await expect(page.getByRole('list', { name: 'New' })).toContainText('Mission: The far side');
 
+  await page.getByRole('button', { name: 'Watch replay' }).click();
+  await expect(page.getByText('Replay', { exact: true })).toBeVisible();
+  await expect(result).toBeHidden();
+  await expect.poll(() => flightTime(page)).toBeGreaterThan(0.5);
+  await page.getByRole('button', { name: 'Skip replay' }).click();
+  await expect(result).toBeVisible();
+  await expect(page.getByTestId('gates')).toHaveText('8 / 8');
+
   // The time is still there after a reload, and Play now opens the list.
   await page.reload();
   await play(page);
   const first = page.getByRole('region', { name: 'Choose a mission' }).getByRole('listitem').first();
   await expect(first).toContainText(/\d+\.\d s/);
   await expect(first.getByRole('img').first()).not.toHaveAccessibleName('0 of 3 stars');
+
+  // The next attempt races against this one, unless the player wants to be alone.
+  await first.getByRole('button').first().click();
+  await expect(page.getByText(/Race the blue ship: your flight of \d+\.\d s/)).toBeVisible();
+  await page.getByRole('button', { name: 'Fly alone' }).click();
+  await expect(page.getByText('You fly alone.')).toBeVisible();
 });
 
 test('opens every mission, and leaves to explore', async ({ page }) => {
@@ -162,6 +178,11 @@ test('buys upgrades, paints the ship and flies a hard mission', async ({ page })
   await expect(page.getByRole('region', { name: 'Result' })).toBeVisible({ timeout: 65_000 });
   await page.keyboard.up('ArrowDown');
   await expect(page.getByText(/^\+\d+ points$/)).toBeVisible();
+  // A crash can be watched again, and Escape goes back.
+  await page.getByRole('button', { name: 'Watch replay' }).click();
+  await expect(page.getByText('Replay', { exact: true })).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('region', { name: 'Result' })).toBeVisible();
 });
 
 test('works by touch on a small screen', async ({ page }) => {

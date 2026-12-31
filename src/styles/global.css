@@ -509,3 +509,11 @@ p.praise { color: var(--cyan); }
 .paints button:hover:enabled, .paints button[aria-pressed='true'] { border-color: var(--cyan); }
 .paints i { width: 1.2rem; height: 1.2rem; border-radius: 50%; }
 .gauge > i { font-style: normal; letter-spacing: 0.2em; color: var(--cyan); }
+
+/* Race and replay */
+.split { min-height: 1.4em; font-size: 1.25rem; font-weight: 600; color: var(--amber); font-variant-numeric: tabular-nums; }
+.split[data-ahead='true'] { color: var(--cyan); }
+.split:empty { display: none; }
+.instruments[data-stage='replay'] > :is(.gauges, .touch-boost, .flash) { visibility: hidden; }
+.replay-label { position: absolute; bottom: var(--edge); left: 50%; translate: -50% 0; font-size: 1.25rem; color: var(--text-muted); text-shadow: 0 0 8px var(--ink); }
+.flight-card .link { padding: 0; border: 0; background: none; color: var(--cyan); text-decoration: underline; font-size: inherit; }

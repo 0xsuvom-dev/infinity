@@ -282,6 +282,7 @@ These are single features. Build them once, under the ID on the left.
 | **Scientific limits** | Shows recorded state only. |
 | **Performance** | Under 1 MB per hour. |
 | **Risks** | Different browsers may diverge; snapshots limit the drift. |
+| **Status** | Recording, ghost race and a basic replay built for missions, from snapshots only. Open: scrubbing, camera choice, highlights, export. |
 | **Status** | Not started. Fixed-step physics in Phase 3 must be designed for this. |
 
 ## E20. Shareable coordinates

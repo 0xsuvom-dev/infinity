@@ -199,7 +199,7 @@ export function SolarScene() {
     // The camera never leaves the render origin; only its orientation changes.
     if (pilot) {
       const lost = pilot.flight.phase === 'lost';
-      const shake = calm || !pilot.running ? 0 : lost ? CRASH_SHAKE * Math.exp(-4 * pilot.ended) : (pilot.flight.boosting ? BOOST_SHAKE : 0) + HIT_SHAKE * pilot.jolt;
+      const shake = calm || !(pilot.running || pilot.replay) ? 0 : lost ? CRASH_SHAKE * Math.exp(-4 * pilot.ended) : (pilot.flight.boosting ? BOOST_SHAKE : 0) + HIT_SHAKE * pilot.jolt;
       aimCamera(view, pilot, shake);
     } else {
       const [x, y, z] = toRenderSpace(ZERO, viewOffset(simulation.camera));
@@ -208,7 +208,7 @@ export function SolarScene() {
       camera.updateMatrixWorld();
     }
     // The start screen puts Earth to the right of the title, then it glides to the middle.
-    const shiftGoal = atStart ? START_SHIFT : ui.screen === 'flight' && ui.flight?.stage !== 'flying' ? BRIEFING_SHIFT : 0;
+    const shiftGoal = atStart ? START_SHIFT : ui.screen === 'flight' && ui.flight?.stage !== 'flying' && !pilot?.replay ? BRIEFING_SHIFT : 0;
     const ease = prefersReducedMotion() ? 1 : 1 - Math.exp(-delta / SHIFT_SECONDS);
     shift.current += (shiftGoal - shift.current) * ease;
     if (Math.abs(shift.current - shiftGoal) < 1e-4) shift.current = shiftGoal;

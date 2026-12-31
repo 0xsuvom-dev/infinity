@@ -15,6 +15,8 @@
 - Missions: gravity uses the planet positions of the mission's start for the whole flight, which lasts less than ten hours of simulated time.
 - Missions: a crash into Saturn's rings needs a place that blocks about 40% of light or more. The thin C ring and the Cassini Division can be crossed freely, which a real ship could not count on.
 - Missions: upgrades, armour and paint are invented. The interface says so.
+- Missions: the ghost ship is drawn much larger than it is. Best times from before recording existed have no ghost until the mission is finished again.
+- Missions: replays cannot be paused, scrubbed or exported, and only the fastest run of each mission is kept after leaving.
 - Missions: progress is kept in this browser only and can be edited there. Points spent in two open tabs at once are merged, which can leave the balance at zero until more are earned.
 - Missions: difficulty, prices and unlocks were tuned with an automatic pilot, one perfect and one with slow reactions. People have not played them yet. There is no gamepad support or key rebinding.
 - Missions: the darkness of night sides is reduced, so that the ground can be seen.

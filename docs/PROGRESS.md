@@ -7,6 +7,7 @@
 - A ship to fly, with real gravity from every body, steering, boost, brake, crashes and instant retry
 - Six missions with time limits, stars and saved best times, each with a hard version
 - Points for every flight, four ship upgrades, five paints, and missions that open with stars
+- Every flight is recorded: race your best one as a ghost ship, and watch any flight or crash again
 - Sound made in the browser
 
 Phase 3's exit criterion is not met: there is no Earth-to-Moon transfer, fuel mass, attitude dynamics or orbit planning yet.

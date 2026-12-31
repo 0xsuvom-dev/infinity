@@ -9,6 +9,7 @@ import { toRenderSpace } from '../coordinates/renderFrame';
 import { add, cross, dot, length, normalize, subtract, ZERO, type Vec3 } from '../coordinates/vec3';
 import { inShadow, rotate } from '../flight/flight';
 import type { Pilot } from '../flight/pilot';
+import { sampleAt, secondsOf } from '../flight/recording';
 import { PAINTS, type PaintId } from '../flight/upgrades';
 import { createEnvironment, type Environment } from './environment';
 import { createShip } from './ship';
@@ -22,6 +23,12 @@ const NEXT = new Color(1.9, 0.78, 0.1);
 const LATER = new Color(0.12, 0.5, 0.62);
 /** Radians that the camera looks down, so the ground stays in view. */
 const TILT = 0.17;
+/** Ships are far too small to see over the distances between them, so the ghost never looks smaller than this, in radians. */
+const GHOST_SIZE = 0.14;
+const SHIP_KM = 0.026;
+/** Closer than this, km, the ghost fades out so that it does not cover the player's ship. */
+const GHOST_NEAR_KM = 2;
+const GHOST = new Color(0.1, 0.5, 0.9);
 const DOWN = new Vector3(0, -1, 0);
 
 const x = new Vector3();
@@ -89,6 +96,10 @@ const direction = (v: Vec3): Vec3 => toRenderSpace(v, ZERO);
 export class FlightView {
   readonly group = new Group();
   private readonly ship = createShip();
+  private readonly ghost = this.ship.group.clone();
+  private readonly ghostMaterial = new MeshBasicMaterial({
+    transparent: true, depthWrite: false, blending: AdditiveBlending,
+  });
   private readonly rings: { group: Group; ring: MeshBasicMaterial; veil: Mesh }[] = [];
   private readonly ringGeometry = new TorusGeometry(1, 0.035, 10, 96);
   private readonly veilGeometry = new CircleGeometry(1, 64);
@@ -109,7 +120,10 @@ export class FlightView {
   private seconds = 0;
 
   constructor() {
-    this.group.add(this.ship.group);
+    this.ghost.traverse((part) => {
+      if (part instanceof Mesh) part.material = this.ghostMaterial;
+    });
+    this.group.add(this.ship.group, this.ghost);
     for (let i = 0; i < MAX_GATES; i++) {
       const group = new Group();
       const ring = new MeshBasicMaterial();
@@ -202,6 +216,8 @@ export class FlightView {
     turn.setFromUnitVectors(DOWN, point);
     for (const surface of this.ship.surfaces) surface.envMapRotation.setFromQuaternion(turn);
 
+    this.updateGhost(pilot, place);
+
     const pulse = calm ? 1 : 1 + 0.18 * Math.sin(this.seconds * 6);
     this.rings.forEach(({ group: ring, ring: material, veil }, i) => {
       const gate = flight.gates[i];
@@ -228,6 +244,24 @@ export class FlightView {
 
     this.updateStreaks(flight.velocity, flight.phase === 'flying' ? length(flight.velocity) / flight.spec.boost : 0, delta, calm);
     this.updateExplosion(lost ? pilot.ended : undefined, at);
+  }
+
+  /** The earlier flight at the same moment. Its direction is true, its size is not. */
+  private updateGhost({ flight, ghost }: Pilot, place: (local: Vec3) => readonly [number, number, number]): void {
+    const state =
+      ghost && flight.phase === 'flying' && flight.elapsed < secondsOf(ghost)
+        ? sampleAt(ghost, flight.elapsed, flight.spec.timeScale)
+        : undefined;
+    this.ghost.visible = state !== undefined;
+    if (!state) return;
+    this.ghost.position.set(...place(state.position));
+    const away = this.ghost.position.length();
+    this.ghost.scale.setScalar(Math.max(1, (away * GHOST_SIZE) / SHIP_KM) * 0.001);
+    this.ghostMaterial.color.copy(GHOST).multiplyScalar(0.55 * Math.min(1, Math.max(0, length(subtract(state.position, flight.position)) / GHOST_NEAR_KM - 0.1)));
+    y.set(...direction(state.up));
+    z.set(...direction(state.forward)).negate();
+    x.crossVectors(y, z);
+    this.ghost.quaternion.setFromRotationMatrix(basis.makeBasis(x, y, z));
   }
 
   private updateStreaks(velocity: Vec3, speed: number, delta: number, calm: boolean): void {
@@ -291,6 +325,7 @@ export class FlightView {
   dispose(): void {
     this.environment?.value.dispose();
     this.ship.dispose();
+    this.ghostMaterial.dispose();
     for (const { ring } of this.rings) ring.dispose();
     this.rocks.dispose();
     for (const object of [this.rocks, this.streaks, this.sparks]) {

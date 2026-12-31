@@ -20,6 +20,7 @@ import { add, cross, dot, length, normalize, scale, subtract, type Vec3 } from '
 import { CRAFT_ID, type FocusId } from '../missions/craft';
 import type { Trajectory } from '../missions/trajectory';
 import { flightTime, rotate } from '../flight/flight';
+import { createReplay } from '../flight/replay';
 import type { Performance } from '../flight/upgrades';
 import { startMission, type Mission } from '../flight/missions';
 import { createPilot, pilotCamera, stepPilot, type Pilot } from '../flight/pilot';
@@ -261,6 +262,14 @@ export function enterMission(sim: Simulation, mission: Mission, ship: Performanc
   goToBody(sim, mission.body, true);
   sim.pilot = createPilot(startMission(mission, sim.states, ship), sim.states);
   return sim.pilot;
+}
+
+/** Shows the finished flight again. `endReplay` returns to it. */
+export function startReplay(sim: Simulation): void {
+  if (sim.pilot && !sim.pilot.replay) sim.pilot = createReplay(sim.pilot);
+}
+export function endReplay(sim: Simulation): void {
+  if (sim.pilot?.replay) sim.pilot = sim.pilot.replay.finished;
 }
 
 /** Shows the ship on the day side of Earth, with the camera circling it. */

@@ -24,7 +24,7 @@
 | `Space` | Boost. Touch screens have a button |
 | `Shift` | Brake |
 | `R` | Start again |
-| `Esc` or `P` | Pause and continue. Leaving the window pauses too |
+| `Esc` or `P` | Pause and continue. Leaving the window pauses too. `Esc` also ends a replay |
 | `M` | Sound on or off |
 | `Enter` | Press the main button on a card |
 
