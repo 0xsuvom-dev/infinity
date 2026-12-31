@@ -15,7 +15,14 @@ import { orientation } from '../astronomy/orientation';
 import { smoothstep, viewOffset } from '../camera/orbitCamera';
 import { toRenderSpace } from '../coordinates/renderFrame';
 import { length, ZERO } from '../coordinates/vec3';
-import { simulation, stateOf, stepSimulation, turnCamera } from '../universe/simulation';
+import {
+  goToBody,
+  simulation,
+  stateOf,
+  stepSimulation,
+  telescopeLostSun,
+  turnCamera,
+} from '../universe/simulation';
 import { createAtmosphereMaterial, shellRadius } from './atmosphere';
 import { Bloom } from './Bloom';
 import { adaptExposure, craftSunlight, exposureFor, sunDiscLevel, sunlightLevel } from './exposure';
@@ -93,11 +100,16 @@ export function SolarScene() {
     if (atStart && !prefersReducedMotion()) turnCamera(START_TURN_RATE * Math.min(delta, 0.1), 0);
     if (stepSimulation(simulation, delta, currentRate(ui))) ui.stopAtTimeLimit();
     ui.followTour();
+    if (telescopeLostSun(simulation)) {
+      goToBody(simulation, simulation.camera.focus, prefersReducedMotion());
+    }
     const { display, states, cameraPosition, jdTdb } = simulation;
     const trueScale = simulation.mapBlend === 0;
     const mapBlend = smoothstep(simulation.mapBlend);
     const { focus } = simulation.camera;
-    const goal = exposureFor(focus, length(stateOf(simulation, focus).position));
+    // A telescope view looks into the Sun, so it is exposed for the Sun.
+    const metered = simulation.camera.goalMagnification > 1 ? 'sun' : focus;
+    const goal = exposureFor(metered, length(stateOf(simulation, focus).position));
     exposure.current = adaptExposure(exposure.current ?? goal, goal, delta);
 
     for (const [id, mesh] of meshes.current) {
@@ -161,6 +173,7 @@ export function SolarScene() {
     shift.current += (shiftGoal - shift.current) * ease;
     if (Math.abs(shift.current - shiftGoal) < 1e-4) shift.current = shiftGoal;
     const { width, height } = size;
+    (camera as PerspectiveCamera).zoom = simulation.camera.magnification;
     (camera as PerspectiveCamera).setViewOffset(width, height, -shift.current * width, 0, width, height);
     updateLabels(simulation, camera as PerspectiveCamera, size.width, size.height, ui.panel !== null);
 

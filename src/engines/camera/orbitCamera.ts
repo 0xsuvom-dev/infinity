@@ -22,6 +22,9 @@ export interface OrbitCamera {
   goalYaw: number;
   goalPitch: number;
   goalDistanceKm: number;
+  /** 1 is the normal lens. A telescope view magnifies more. */
+  magnification: number;
+  goalMagnification: number;
   /** Where the look-at point was, relative to the new focus, when travel began. */
   travelFrom: Vec3;
   /** 0 at departure, 1 on arrival. */
@@ -33,17 +36,20 @@ export interface CameraGoal {
   distanceKm: number;
   yaw?: number;
   pitch?: number;
+  magnification?: number;
 }
 
 const clamp = (v: number, min: number, max: number): number => Math.min(Math.max(v, min), max);
 export const smoothstep = (t: number): number => t * t * (3 - 2 * t);
 
-export function createOrbitCamera(goal: Required<CameraGoal>): OrbitCamera {
+export function createOrbitCamera(goal: Required<Omit<CameraGoal, 'magnification'>>): OrbitCamera {
   return {
     ...goal,
     goalYaw: goal.yaw,
     goalPitch: goal.pitch,
     goalDistanceKm: goal.distanceKm,
+    magnification: 1,
+    goalMagnification: 1,
     travelFrom: ZERO,
     travelProgress: 1,
   };
@@ -72,13 +78,18 @@ export function anglesTowards(direction: Vec3): { yaw: number; pitch: number } {
   };
 }
 
-export function cameraPosition(camera: OrbitCamera, positions: Positions): Vec3 {
-  return add(lookAtPoint(camera, positions), scale(viewOffset(camera), camera.distanceKm));
+/** Moves less when magnified, so a drag feels the same through a telescope. */
+export function rotateBy(camera: OrbitCamera, yaw: number, pitch: number): void {
+  camera.goalYaw += yaw / camera.magnification;
+  camera.goalPitch = clamp(
+    camera.goalPitch + pitch / camera.magnification,
+    -MAX_PITCH,
+    MAX_PITCH,
+  );
 }
 
-export function rotateBy(camera: OrbitCamera, yaw: number, pitch: number): void {
-  camera.goalYaw += yaw;
-  camera.goalPitch = clamp(camera.goalPitch + pitch, -MAX_PITCH, MAX_PITCH);
+export function cameraPosition(camera: OrbitCamera, positions: Positions): Vec3 {
+  return add(lookAtPoint(camera, positions), scale(viewOffset(camera), camera.distanceKm));
 }
 
 /** Zooms multiplicatively, so one step feels the same at 10,000 km and at 1 AU. */
@@ -100,6 +111,7 @@ export function travelTo(
   camera.travelProgress = instant ? 1 : 0;
   camera.focus = goal.focus;
   camera.goalDistanceKm = goal.distanceKm;
+  camera.goalMagnification = goal.magnification ?? 1;
   if (goal.yaw !== undefined) {
     // Turn the short way round.
     const turn = goal.yaw - camera.yaw;
@@ -108,6 +120,7 @@ export function travelTo(
   if (goal.pitch !== undefined) camera.goalPitch = clamp(goal.pitch, -MAX_PITCH, MAX_PITCH);
   if (instant) {
     camera.distanceKm = camera.goalDistanceKm;
+    camera.magnification = camera.goalMagnification;
     camera.yaw = camera.goalYaw;
     camera.pitch = camera.goalPitch;
   }
@@ -119,5 +132,6 @@ export function updateOrbitCamera(camera: OrbitCamera, deltaSeconds: number): vo
   camera.yaw += (camera.goalYaw - camera.yaw) * blend;
   camera.pitch += (camera.goalPitch - camera.pitch) * blend;
   camera.distanceKm *= Math.pow(camera.goalDistanceKm / camera.distanceKm, blend);
+  camera.magnification *= Math.pow(camera.goalMagnification / camera.magnification, blend);
   camera.travelProgress = Math.min(1, camera.travelProgress + deltaSeconds / TRAVEL_SECONDS);
 }

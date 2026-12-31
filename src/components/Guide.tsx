@@ -5,8 +5,8 @@ const STEPS = [
   { title: 'Scroll to zoom in and out', detail: 'Or press + and −.' },
   { title: 'Pick a planet below', detail: 'You will fly straight there.' },
   {
-    title: 'That is all you need',
-    detail: 'The Voyager 2 tour, eclipses and time travel are in the menu, top right.',
+    title: 'You are collecting stamps',
+    detail: 'Open your passport, top right, to see what else there is to find.',
   },
 ] as const;
 

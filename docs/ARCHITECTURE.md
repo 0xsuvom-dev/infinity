@@ -58,6 +58,7 @@ To add a body, add a series to the pipeline and an entry to `BODY_IDS`.
 
 - The file loads when the Missions tab or a link first needs it. `simulation.craft` is the physical state, undefined outside the mission.
 - `FocusId` is a body or the spacecraft. `stateOf(simulation, id)` returns either.
+- `camera.magnification` is above 1 only in a transit view.
 - `simulation.chase` keeps a planet behind the spacecraft until the player turns the camera or goes elsewhere.
 - `tourRate` and `tourShot` are pure functions of simulated time, so the tour has no state besides the current shot. Any other navigation or time control ends it.
 
@@ -70,3 +71,7 @@ To add a body, add a series to the pipeline and an entry to `BODY_IDS`.
 `viewLink.ts` defines one text format for both. It carries a format version and dataset version. `parseView` treats its input as untrusted. Raising the version requires keeping a parser for the old one.
 
 Saved views use `localStorage`: they are small, and reads are synchronous. Game progress will use IndexedDB with migrations (PRD section 37).
+
+## Passport
+
+`passport.ts` holds the list of stamps, the storage format and `stampsInView(sim)`, a pure function that returns what the physical state and camera show now. `usePassport` calls it every 0.4 s and awards a stamp after three checks in a row. The tour stamp is the exception: the store awards it when the tour ends by itself. To add a stamp, add it to `STAMP_PAGES`, detect it in `stampsInView`, and give `goToStamp` a way there.

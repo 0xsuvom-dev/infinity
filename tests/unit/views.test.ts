@@ -44,9 +44,15 @@ describe('view links', () => {
     [change('yaw', 'NaN'), 'NaN angle'],
     [change('pitch', ''), 'blank angle'],
     [change('scale', '<script>'), 'unknown scale'],
+    [change('zoom', '1e9'), 'magnification too large'],
     [`${link}${'&x=1'.repeat(200)}`, 'too long'],
   ])('rejects %# (%s)', (fragment) => {
     expect(parseView(fragment)).toBeNull();
+  });
+
+  it('keeps a telescope view, and reads older links without one', () => {
+    expect(parseView(encodeView({ ...view, magnification: 12.5 }))?.view.magnification).toBe(12.5);
+    expect(parseView(link)?.view.magnification).toBe(1);
   });
 
   it('flags a different dataset', () => {

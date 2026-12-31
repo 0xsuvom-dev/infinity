@@ -12,7 +12,7 @@ Status and planning for the Part II features of the [PRD](PRD.md). IDs match its
 | Improved scientific information | Done for the ten current bodies |
 | Planet comparison | Partly done: each body against Earth. Comparing any two bodies is open |
 | Historical mission visualization (E3) | Voyager 2 done; more missions open |
-| Exploration history (E18) | Phase 2, with the save system |
+| Exploration history (E18) | Passport of 22 stamps done; landings, distance and export open |
 
 ## Overlap with Part I
 
@@ -257,9 +257,10 @@ These are single features. Build them once, under the ID on the left.
 
 | | |
 | --- | --- |
+| **Status** | Partly done: 22 stamps for what the camera has seen ([decisions 24 and 25](DECISIONS.md)). Landings, distance and export are open. |
 | **Purpose** | Give players a record of where they have been. |
 | **Player experience** | A visual passport of bodies visited, landings, distance and milestones. |
-| **Implementation** | Append-only visit log in IndexedDB with a versioned schema. |
+| **Implementation** | Versioned record in localStorage. A log in IndexedDB when progress grows. |
 | **Depends on** | Save system with migrations (PRD section 37). |
 | **Priority and phase** | P1. Phase 2 for visits; grows with each phase. |
 | **Accepted when** | Survives reload and schema upgrade; camera visits and real landings are separate. |

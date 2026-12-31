@@ -1,10 +1,10 @@
 import { create } from 'zustand';
-import type { BodyId } from '../engines/astronomy/bodies';
+import { BODIES, isBodyId, type BodyId } from '../engines/astronomy/bodies';
 import { CRAFT_ID, type FocusId } from '../engines/missions/craft';
 import { TOUR_END_MS, TOUR_START_MS, tourRate, tourShot, type TourShot } from '../engines/missions/tour';
 import { loadTrajectory } from '../engines/missions/trajectory';
 import { MOMENTS, viewTime, type MissionMoment } from '../engines/missions/voyager2';
-import type { AstronomicalEvent } from '../engines/astronomy/events';
+import { eventsInYear, type AstronomicalEvent } from '../engines/astronomy/events';
 import { distance, length } from '../engines/coordinates/vec3';
 import { zoomBy } from '../engines/camera/orbitCamera';
 import { loadQuality, storeQuality, type Quality } from '../engines/rendering/quality';
@@ -20,6 +20,7 @@ import {
   goTo,
   goToBody,
   goToFacing,
+  goToTransit,
   setMap,
   setTime,
   simulation,
@@ -33,6 +34,12 @@ import {
   storeGuideDone,
   type GuideAction,
 } from '../engines/universe/guide';
+import {
+  loadPassport,
+  storePassport,
+  type Passport,
+  type StampId,
+} from '../engines/universe/passport';
 import { encodeView, parseView, type View } from '../engines/universe/viewLink';
 
 export const TIME_RATES = [
@@ -44,7 +51,7 @@ export const TIME_RATES = [
   { label: '100 days every second', rate: 8_640_000 },
 ] as const;
 
-export type Panel = 'menu' | 'info' | 'events' | 'missions' | 'saved' | 'graphics';
+export type Panel = 'menu' | 'passport' | 'info' | 'events' | 'missions' | 'saved' | 'graphics';
 
 export type MissionView = 'craft' | 'planet' | 'journey';
 
@@ -56,6 +63,14 @@ interface UiState {
   guideStep: number;
   /** The menu was opened to type a name. */
   finding: boolean;
+  passport: Passport;
+  /** Stamps in the notice on screen, oldest first. */
+  newStamps: readonly StampId[];
+  passportSaved: boolean;
+  award: (ids: readonly StampId[]) => void;
+  dismissStamps: () => void;
+  /** Takes the player to where a stamp can be earned. */
+  goToStamp: (id: StampId) => Promise<void>;
   explore: () => void;
   showStart: () => void;
   openTime: () => void;
@@ -122,6 +137,7 @@ export function currentView(): View {
     pitch: camera.goalPitch,
     distanceKm: camera.goalDistanceKm,
     map: mapGoal === 1,
+    magnification: camera.goalMagnification,
   };
 }
 
@@ -131,6 +147,60 @@ export const useUiStore = create<UiState>()((set, get) => ({
   live: true,
   guideStep: loadGuideStep(window.localStorage),
   finding: false,
+  passport: loadPassport(window.localStorage),
+  newStamps: [],
+  award: (ids) => {
+    const earned = ids.filter((id) => !get().passport[id]);
+    if (earned.length === 0) return;
+    const visa = { seenMs: Date.now(), simulatedMs: simulation.utcMs };
+    const passport = { ...get().passport, ...Object.fromEntries(earned.map((id) => [id, visa])) };
+    // If the browser refuses, the stamps last until the page closes; the panel says so.
+    set((s) => ({
+      passport,
+      passportSaved: storePassport(window.localStorage, passport),
+      newStamps: [...s.newStamps, ...earned],
+    }));
+  },
+  dismissStamps: () => set({ newStamps: [] }),
+  goToStamp: async (id) => {
+    const { goToMoment, loadMission, viewMission, goToDate } = get();
+    // A clear view, so the player sees what earns the stamp.
+    const leave = () => set({ panel: null });
+    if (id === 'tour' || id === CRAFT_ID || id.startsWith('flyby-')) {
+      if (!(await loadMission())) {
+        set({ message: 'The Voyager 2 path could not be loaded. Try again later.' });
+        return;
+      }
+      if (id === 'tour') return get().playTour();
+      if (id === CRAFT_ID) {
+        if (!simulation.craft) goToDate(Date.now());
+        viewMission('craft');
+      } else {
+        const moment = MOMENTS.find((m) => `flyby-${m.planet}` === id);
+        if (moment) goToMoment(moment);
+      }
+      return leave();
+    }
+    if (id === 'whole-system') {
+      if (!get().map) get().toggleMap();
+      return leave();
+    }
+    if (id === 'flare') {
+      get().goToFlare(-1);
+      return leave();
+    }
+    if (id === 'solar-eclipse' || id === 'lunar-eclipse' || id === 'transit') {
+      const event = findEvent(id);
+      if (event) get().goToEvent(event);
+      return leave();
+    }
+    if (isBodyId(id)) {
+      if (get().map) get().toggleMap();
+      get().focusBody(id);
+      leave();
+    }
+  },
+  passportSaved: true,
   explore: () => set({ screen: 'explore' }),
   showStart: () => {
     get().returnToNow();
@@ -170,7 +240,7 @@ export const useUiStore = create<UiState>()((set, get) => ({
     if (id === CRAFT_ID && !simulation.craft) return;
     goToBody(simulation, id, prefersReducedMotion());
     // Open facts follow the player to the next place. Other panels get out of the way.
-    set((s) => ({ focus: id, panel: s.panel === 'info' ? 'info' : null, tour: null }));
+    set((s) => ({ focus: id, panel: s.panel === 'info' ? 'info' : null, tour: null, message: '' }));
     get().guideDid('pick');
   },
   zoom: (logStep) =>
@@ -191,7 +261,7 @@ export const useUiStore = create<UiState>()((set, get) => ({
     })),
   returnToNow: () => {
     setTime(simulation, Date.now());
-    set({ rateIndex: 0, paused: false, atTimeLimit: false, tour: null, live: true });
+    set({ message: '', rateIndex: 0, paused: false, atTimeLimit: false, tour: null, live: true });
     leaveMissingCraft();
   },
   goToDate: (utcMs) => {
@@ -203,7 +273,12 @@ export const useUiStore = create<UiState>()((set, get) => ({
     get().goToDate(event.utcMs);
     // Event presets show real geometry, so they always use true scale.
     simulation.mapGoal = 0;
-    goToFacing(simulation, event.focus, event.viewFrom, prefersReducedMotion());
+    if (event.kind === 'transit' && isBodyId(event.focus)) {
+      goToTransit(simulation, event.focus, prefersReducedMotion());
+      set({ message: `Through a telescope: the dark dot on the Sun is ${BODIES[event.focus].name}.` });
+    } else {
+      goToFacing(simulation, event.focus, event.viewFrom, prefersReducedMotion());
+    }
     set({ focus: event.focus, map: false, rateIndex: 0 });
   },
   loadMission: async () => {
@@ -248,6 +323,7 @@ export const useUiStore = create<UiState>()((set, get) => ({
     const { tour } = get();
     if (!tour) return;
     if (simulation.utcMs >= TOUR_END_MS) {
+      get().award(['tour']);
       set({ tour: null, paused: true, message: 'That was the tour. Voyager 2 is still flying today.' });
       return;
     }
@@ -331,6 +407,24 @@ export const currentRate = (s: UiState): number =>
   s.paused ? 0 : s.tour ? tourRate(simulation.utcMs) : (TIME_RATES[s.rateIndex]?.rate ?? 1);
 
 const BEFORE_LAUNCH = 'Voyager 2 was launched on 20 August 1977, so it is not shown on this date.';
+
+/** The next good example, or the last one before now near the end of the supported range. */
+function findEvent(kind: 'solar-eclipse' | 'lunar-eclipse' | 'transit'): AstronomicalEvent | undefined {
+  const year = new Date(simulation.utcMs).getUTCFullYear();
+  // Transits of Mercury are up to 13 years apart.
+  const years = Array.from({ length: 30 }, (_, i) => (i < 15 ? year + i : year - (i - 14)));
+  for (const y of years) {
+    if (y < 1950 || y > 2049) continue;
+    const event = eventsInYear(simulation.ephemeris, y).find(
+      (e) =>
+        e.kind === kind &&
+        (y !== year || e.utcMs > simulation.utcMs) &&
+        (kind === 'transit' || e.title.startsWith('Total')),
+    );
+    if (event) return event;
+  }
+  return undefined;
+}
 
 /** The spacecraft may not exist on a newly chosen date. */
 function leaveMissingCraft(): void {

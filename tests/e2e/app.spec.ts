@@ -370,3 +370,30 @@ test('starts the tour from the start screen, or says why not', async ({ page }) 
   await expect(page.locator('.caption')).toContainText('Launch');
   await expect(page.getByRole('navigation')).toBeHidden();
 });
+
+test('collects stamps in the passport and keeps them', async ({ page }, info) => {
+  await explore(page);
+  await expect(page.getByText(/^New stamps?: .*Earth/)).toBeVisible();
+  await destination(page, 'Saturn').click();
+  await expect(page.getByText(/^New stamps?: .*Saturn/)).toBeVisible({ timeout: 10_000 });
+  await page.screenshot({ path: info.outputPath('stamp-notice.png') });
+  await page.getByRole('button', { name: /^Passport/ }).click();
+  const passport = page.getByRole('region', { name: 'Passport' });
+  await expect(passport).toContainText('2 of 22 stamps');
+
+  await passport.getByRole('button', { name: 'Lunar eclipse, not stamped yet' }).click();
+  await expect(passport).toContainText('See Earth’s shadow fall on the Moon.');
+  await passport.getByRole('button', { name: 'Take me there' }).click();
+  await expect(page.getByText(/^New stamps?: .*Lunar eclipse/)).toBeVisible({ timeout: 15_000 });
+
+  await page.reload();
+  await page.getByRole('button', { name: 'Explore freely' }).click();
+  await page.getByRole('button', { name: /^Passport/ }).click();
+  await expect(passport.getByRole('button', { name: 'Lunar eclipse, stamped' })).toBeVisible();
+  await passport.getByRole('button', { name: 'City lights, not stamped yet' }).click();
+  await expect(passport).toContainText('find yourself');
+  await passport.getByRole('button', { name: 'Uranus flyby, not stamped yet' }).click();
+  await passport.getByRole('button', { name: 'Take me there' }).click();
+  await expect(page.getByText(/^New stamps?: .*Uranus flyby/)).toBeVisible({ timeout: 15_000 });
+  expect(errors).toEqual([]);
+});

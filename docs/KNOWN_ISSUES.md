@@ -25,7 +25,9 @@
 - Event times are for Earth's centre; there are no local circumstances.
 - The calendar has no meteor showers, comets or occultations.
 - Time cannot run backwards. Use Set date.
-- Saved views stay in one browser and are lost if its site data is cleared.
+- Saved views and the passport stay in one browser and are lost if its site data is cleared. They cannot be exported yet.
+- The passport does not record distance travelled or landings, because neither exists in the game yet.
+- In a transit view the planet looks larger against the Sun than it does from Earth.
 - When the tab is hidden, simulated time stops. Press `N` to return to the current time.
 - three.js logs a `THREE.Clock` deprecation warning. It comes from React Three Fiber 9.8.2.
 - Chrome and WebKit are tested. Safari itself has not been opened, and Edge is untested. Firefox is untested: Playwright's Firefox 162 stops on this Mac with "Could not find profile folder" before it loads a page.

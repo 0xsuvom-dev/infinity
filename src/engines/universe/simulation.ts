@@ -1,4 +1,4 @@
-import type { BodyId, BodyRecord } from '../astronomy/bodies';
+import { BODIES, type BodyId, type BodyRecord } from '../astronomy/bodies';
 import type { Ephemeris, State } from '../astronomy/ephemeris';
 import type { SolarActivity } from '../astronomy/solarActivity';
 import {
@@ -10,11 +10,12 @@ import {
   smoothstep,
   travelTo,
   updateOrbitCamera,
+  viewOffset,
   type CameraGoal,
   type OrbitCamera,
 } from '../camera/orbitCamera';
 import { AU_KM, createDisplay, displayRadii, type Display } from '../coordinates/mapScale';
-import { length, subtract, type Vec3 } from '../coordinates/vec3';
+import { add, dot, length, normalize, scale, subtract, type Vec3 } from '../coordinates/vec3';
 import { CRAFT_ID, type FocusId } from '../missions/craft';
 import type { Trajectory } from '../missions/trajectory';
 import { FrameStats } from '../performance/frameStats';
@@ -131,6 +132,51 @@ export function goToFacing(
     instant,
   );
 }
+
+/** The planet's apparent size compared with the Sun's in the transit view. */
+const TRANSIT_SIZE_RATIO = 1 / 12;
+/** Radians from the middle to the top of the picture with the normal 45 degree lens. */
+const HALF_VIEW = Math.PI / 8;
+/** Part of the picture's height that the Sun fills in the transit view. */
+const TRANSIT_SUN_HEIGHT = 0.45;
+
+/**
+ * Looks at a planet in front of the Sun from Earth's direction, through a telescope.
+ * Close to the planet it would hide the Sun, and from Earth it would be only a speck.
+ */
+export function goToTransit(sim: Simulation, planet: BodyId, instant: boolean): void {
+  const position = sim.states[planet].position;
+  const sunDistance = length(subtract(sim.states.sun.position, position));
+  const { radiusKm } = BODIES[planet];
+  const sunRadius = BODIES.sun.radiusKm;
+  // Solves radius / d = ratio * sunRadius / (sunDistance + d).
+  const distanceKm =
+    (radiusKm * sunDistance) / (TRANSIT_SIZE_RATIO * sunRadius - radiusKm);
+  const sunAngle = sunRadius / (sunDistance + distanceKm);
+  goTo(
+    sim,
+    {
+      focus: planet,
+      distanceKm,
+      ...anglesTowards(subtract(sim.states.earth.position, position)),
+      magnification: (Math.tan(HALF_VIEW) * TRANSIT_SUN_HEIGHT) / sunAngle,
+    },
+    instant,
+  );
+}
+
+/** Angle between the focus and the Sun's centre, in Sun radii, as the camera sees them. */
+export function sunOffsetInRadii(sim: Simulation): number {
+  const { camera } = sim;
+  const eye = add(stateOf(sim, camera.focus).position, scale(viewOffset(camera), camera.distanceKm));
+  const toSun = subtract(sim.states.sun.position, eye);
+  const cosine = dot(normalize(toSun), normalize(scale(viewOffset(camera), -1)));
+  return Math.acos(Math.min(1, cosine)) / (BODIES.sun.radiusKm / length(toSun));
+}
+
+/** True once the Sun has left a telescope view, which would then be black. */
+export const telescopeLostSun = (sim: Simulation): boolean =>
+  sim.camera.goalMagnification > 1 && sim.camera.travelProgress === 1 && sunOffsetInRadii(sim) > 3;
 
 /** Turns from straight behind, so the spacecraft does not cover the planet. */
 const CHASE_YAW = 0.3;

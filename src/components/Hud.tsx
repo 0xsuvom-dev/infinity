@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { CRAFT_ID } from '../engines/missions/craft';
 import { simulation } from '../engines/universe/simulation';
+import { STAMPS, stampCount } from '../engines/universe/passport';
 import { useUiStore } from '../stores/uiStore';
 import { CraftFacts } from './CraftFacts';
 import { Destinations } from './Destinations';
@@ -10,8 +11,10 @@ import { Guide } from './Guide';
 import { InfoPanel } from './InfoPanel';
 import { MainMenu } from './MainMenu';
 import { MissionsPanel } from './MissionsPanel';
+import { PassportPanel } from './PassportPanel';
 import { PlaceCard } from './PlaceCard';
 import { SavedPanel } from './SavedPanel';
+import { StampNotice } from './StampNotice';
 import { StartScreen } from './StartScreen';
 import { TimeControls } from './TimeControls';
 import { TourCaption } from './TourCaption';
@@ -34,18 +37,22 @@ function SidePanel() {
   const focus = useUiStore((s) => s.focus);
   const panel = useUiStore((s) => s.panel);
   const setPanel = useUiStore((s) => s.setPanel);
+  const stamps = useUiStore((s) => stampCount(s.passport));
   return (
     <aside className="side">
       <div className="buttons">
-        {panel === null && <button type="button" onClick={() => setPanel('menu')}>Menu</button>}
-        {panel !== null && panel !== 'menu' && (
-          <button type="button" onClick={() => setPanel('menu')}>Menu</button>
+        {panel !== 'passport' && (
+          <button type="button" onClick={() => setPanel('passport')}>
+            Passport <span className="count">{stamps}/{STAMPS.length}</span>
+          </button>
         )}
+        {panel !== 'menu' && <button type="button" onClick={() => setPanel('menu')}>Menu</button>}
         {panel !== null && <button type="button" onClick={() => setPanel(null)}>Close</button>}
       </div>
       {panel !== null && (
         <div className="side-content">
           {panel === 'menu' && <MainMenu />}
+          {panel === 'passport' && <PassportPanel />}
           {/* Remounting per body refreshes the live values immediately. */}
           {panel === 'info' &&
             (focus === CRAFT_ID ? <CraftFacts /> : <InfoPanel key={focus} id={focus} />)}
@@ -98,7 +105,10 @@ export function Hud() {
     <div className="hud">
       <h1>INFINITY</h1>
       <SidePanel />
-      <Message />
+      <div className="news">
+        <StampNotice />
+        <Message />
+      </div>
       <TourCaption />
       {!touring && panel === null && <Guide />}
       {!touring && <PlaceCard />}

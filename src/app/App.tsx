@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { HalfFloatType } from 'three';
 import { BodyLabels } from '../components/BodyLabels';
 import { Hud } from '../components/Hud';
+import { usePassport } from '../components/usePassport';
 import { useCameraInput } from '../components/useCameraInput';
 import { loadEphemeris } from '../engines/astronomy/ephemeris';
 import { loadSolarActivity } from '../engines/astronomy/solarActivity';
@@ -24,6 +25,7 @@ function Universe() {
   const contextLost = useUiStore((s) => s.contextLost);
   const setContextLost = useUiStore((s) => s.setContextLost);
   useCameraInput(surface);
+  usePassport();
 
   useEffect(() => {
     const openHash = () => {

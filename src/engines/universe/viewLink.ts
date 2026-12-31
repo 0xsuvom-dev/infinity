@@ -11,21 +11,27 @@ export interface View {
   pitch: number;
   distanceKm: number;
   map: boolean;
+  /** Above 1 in a telescope view. */
+  magnification?: number;
 }
+
+const MAX_MAGNIFICATION = 100;
 
 const VERSION = '1';
 
 /** Encodes a view as a URL fragment, which browsers never send to the server. */
 export function encodeView(view: View): string {
+  const { magnification = 1 } = view;
   return new URLSearchParams({
     v: VERSION,
     data: manifest.version,
     body: view.body,
     t: new Date(view.utcMs).toISOString(),
-    yaw: (((view.yaw % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI)).toFixed(4),
-    pitch: view.pitch.toFixed(4),
+    yaw: (((view.yaw % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI)).toFixed(6),
+    pitch: view.pitch.toFixed(6),
     km: view.distanceKm.toPrecision(7),
     scale: view.map ? 'map' : 'true',
+    ...(magnification > 1 && { zoom: magnification.toFixed(2) }),
   }).toString();
 }
 
@@ -49,17 +55,20 @@ export function parseView(fragment: string): ParsedView | null {
   const yaw = number('yaw', -7, 7);
   const pitch = number('pitch', -Math.PI / 2, Math.PI / 2);
   const distanceKm = number('km', body === CRAFT_ID ? 0.004 : 1000, MAX_DISTANCE_KM);
+  // Links made before telescope views have no zoom.
+  const magnification = params.has('zoom') ? number('zoom', 1, MAX_MAGNIFICATION) : 1;
   const scale = params.get('scale');
   if (
     !isFocusId(body) ||
     !(utcMs >= SUPPORTED_RANGE_MS.min && utcMs <= SUPPORTED_RANGE_MS.max) ||
     yaw === null || pitch === null || distanceKm === null ||
+    magnification === null ||
     (scale !== 'map' && scale !== 'true')
   ) {
     return null;
   }
   return {
-    view: { body, utcMs, yaw, pitch, distanceKm, map: scale === 'map' },
+    view: { body, utcMs, yaw, pitch, distanceKm, map: scale === 'map', magnification },
     sameDataset: params.get('data') === manifest.version,
   };
 }

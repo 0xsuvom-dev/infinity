@@ -58,3 +58,7 @@ export function formatCountdown(targetMs: number, nowMs: number): string {
   const text = `${integer.format(value)} ${unit}${value === 1 ? '' : 's'}`;
   return minutes > 0 ? `in ${text}` : `${text} ago`;
 }
+
+export function formatDay(utcMs: number): string {
+  return formatUtc(utcMs).split(',')[0] ?? '';
+}

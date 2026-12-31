@@ -36,7 +36,7 @@ export function updateLabels(
   sideOpen: boolean,
 ): void {
   const right = sideOpen ? width - MENU.sideWidth : width;
-  const pixelsPerRadian = height / 2 / Math.tan((camera.fov * Math.PI) / 360);
+  const pixelsPerRadian = (height / 2 / Math.tan((camera.fov * Math.PI) / 360)) * camera.zoom;
   const ids: readonly FocusId[] = sim.craft ? [...BODY_IDS, CRAFT_ID] : BODY_IDS;
   if (!sim.craft) labelElements.get(CRAFT_ID)?.style.setProperty('visibility', 'hidden');
   const bodies = ids.map((id): Projection => {

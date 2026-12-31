@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Passport with 22 stamps for places, Voyager 2 flybys, eclipses, transits, solar flares and special views. Stamps are given for what is on screen and stay after a reload. Empty stamps say how to get them, and all but one can take you there.
+- Transits of Mercury and Venus are shown through a telescope, with the planet as a dark dot on the Sun. Before, the planet hid the whole Sun and the view was black.
 - Start screen with two choices: fly with Voyager 2, or explore freely.
 - A clear screen by default: one sentence about each place, a row of places and one menu. Time, map and tour controls appear only in use.
 - Hints for the first minute.

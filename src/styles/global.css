@@ -229,7 +229,7 @@ select {
 .side > .buttons button { padding: 0.5rem 1.1rem; font-size: 1.0625rem; }
 
 /* Text over a sunlit planet needs a dark backing. */
-.side-content, .card, .guide, .tour, .time, .map-notice, .destinations ul, .performance, .message:not(:empty) {
+.side-content, .card, .guide, .tour, .time, .map-notice, .destinations ul, .performance, .stamp-notice, .message:not(:empty) {
   background: rgb(5 6 7 / 0.78);
   border-radius: 6px;
 }
@@ -258,7 +258,7 @@ select {
   @keyframes appear { from { opacity: 0; translate: 0 0.5rem; } }
 }
 
-.message { grid-area: message; justify-self: center; }
+.news { grid-area: message; justify-self: center; display: grid; gap: 0.5rem; justify-items: center; }
 .message:not(:empty) { padding: 0.5rem 1rem; }
 
 .tools { grid-area: tools; display: grid; gap: 0.5rem; align-self: end; }
@@ -294,3 +294,23 @@ select {
 details { margin: 1rem 0 0.25rem; }
 summary { cursor: pointer; color: var(--cyan); }
 .sources { margin: 0.75rem 0 0; padding: 0; list-style: none; font-size: 0.875rem; }
+
+/* Passport */
+.count { margin-left: 0.3rem; color: var(--cyan); font-variant-numeric: tabular-nums; }
+.stamp { display: block; width: 100%; height: auto; }
+.stamp text { font-weight: 600; letter-spacing: 0.06em; fill: currentColor; }
+.stamp-page { list-style: none; margin: 0.5rem 0 0; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.4rem; }
+.stamp-page button { display: grid; justify-items: center; width: 100%; padding: 0.25rem; border-radius: 6px; font-size: 0.8125rem; line-height: 1.25; }
+.stamp-page button:hover { background: var(--line); }
+.stamp-page button[aria-pressed='true'] { background: var(--line); }
+.stamp-page .empty { color: var(--text-muted); }
+.stamp-detail { position: sticky; top: -0.75rem; z-index: 1; margin-top: 0.75rem; padding: 0.75rem; background: var(--ink); border: 1px solid var(--line); border-radius: 6px; }
+.stamp-detail h3 { margin: 0; }
+.stamp-notice { display: flex; align-items: center; gap: 0.9rem; padding: 0.6rem 1.1rem 0.6rem 0.7rem; }
+.stamp-notice .stamp { width: 4.5rem; }
+.stamp-notice p { font-size: 1.125rem; }
+.stamp-notice small { color: var(--text-muted); font-size: 0.9375rem; }
+@media (prefers-reduced-motion: no-preference) {
+  .stamp-notice .stamp { animation: press 0.35s cubic-bezier(0.2, 0.9, 0.3, 1); }
+  @keyframes press { from { opacity: 0; scale: 1.7; } }
+}

@@ -15,7 +15,7 @@
 | `N` | Return to the current time at normal speed |
 | `P` | Show or hide performance statistics |
 
-Everything else is in the menu, top right. Shortcuts do nothing on the start screen.
+Everything else is in the menu and the passport, top right. Shortcuts do nothing on the start screen.
 
 The first visit shows three hints: drag, scroll, pick a planet. Each goes away when done. **How to move** in the menu shows them again.
 

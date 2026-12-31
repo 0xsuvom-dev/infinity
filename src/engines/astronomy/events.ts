@@ -335,7 +335,7 @@ export function eventsInYear(eph: Ephemeris, year: number): AstronomicalEvent[] 
         push(transit, {
           kind: 'transit',
           title: `Transit of ${name}`,
-          detail: `${name} crosses the face of the Sun.`,
+          detail: `${name} crosses the face of the Sun. Shown through a telescope from nearer than Earth, where ${name} looks larger.`,
           focus: id,
           viewFrom: 'earth',
         });

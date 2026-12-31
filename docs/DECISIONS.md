@@ -68,3 +68,12 @@ The owner found the first interface confusing: every tool was visible and nothin
 
 ### 23. A start screen before the scroll sequence (2026-12-31)
 PRD section 17 describes a long scrolling introduction. A player needs a clear first action more, so that came first. The scroll sequence can be added around it later.
+
+### 24. Stamps are checked against the view, not the button (2026-12-31)
+A stamp is given when the thing has been on screen for about a second, tested with physical positions. A shared link, the tour and free exploration therefore all count, and a shortcut that shows nothing gives nothing. Stamps are called "seen", never landings or discoveries.
+
+### 25. The passport uses localStorage, not IndexedDB (2026-12-31)
+The backlog suggested an append-only log in IndexedDB. The passport is at most 22 small entries, written rarely, so one versioned record is enough. It is validated on reading, merged on writing so that two tabs do not erase each other, and never overwritten if a newer version of the game wrote it. IndexedDB is still planned for larger game progress.
+
+### 26. Transits need a telescope view (2026-12-31)
+Near the planet it covers the Sun, and from Earth it is only a speck. The camera stands where the planet looks one twelfth as wide as the Sun, on the line from Earth, and magnifies. The interface says it is a telescope view. When the Sun leaves the picture the camera returns to the normal view of the planet.
