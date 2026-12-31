@@ -2,7 +2,7 @@ import type { BodyId } from '../engines/astronomy/bodies';
 
 /** What the picture of each body is based on, and where it departs from reality. */
 export const APPEARANCE: Readonly<Record<BodyId, string>> = {
-  sun: 'White-light disc with measured limb darkening. Sunspots are not shown.',
+  sun: 'Drawn as through a solar filter. Spot groups have their recorded places and sizes; the shape of single spots, the texture, prominences and corona are illustrative. Flares are recorded events, brightened.',
   mercury: 'MESSENGER photo mosaic. The mosaic is grey, so colour is not shown.',
   venus: 'Cloud tops, which look almost blank in visible light. Haze colour is approximate.',
   earth:

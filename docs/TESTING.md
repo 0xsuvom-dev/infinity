@@ -4,16 +4,16 @@
 
 | Suite | Location | Covers |
 | --- | --- | --- |
-| Unit (Vitest) | `tests/unit` | Positions, velocities and rotation against Horizons, events against NASA and USNO, time scales, orbits, axial tilts, map scale, camera, view links, saved views, formatting, exposure, graphics settings, ring profile, texture checksums |
-| Browser (Playwright) | `tests/e2e` | Every body, finder, time controls, date limits, map, eclipses, saving, link sharing, invalid links, missing or damaged data, graphics settings, missing maps, performance read-out. Unexpected console errors fail the test |
+| Unit (Vitest) | `tests/unit` | Positions, velocities and rotation against Horizons, events against NASA and USNO, time scales, orbits, axial tilts, map scale, camera, view links, saved views, formatting, exposure, graphics settings, ring profile, texture checksums, solar record, flare timing, spot layout, Voyager 2 path against Horizons, flyby times, tour, guide steps, plain wording against the data |
+| Browser (Playwright) | `tests/e2e` | Every body, finder, time controls, date limits, map, eclipses, saving, link sharing, invalid links, missing or damaged data, graphics settings, missing maps, playing a flare, missing solar record, Voyager 2 views, tour, link and failed download, start screen, first-minute guide, performance read-out. Unexpected console errors fail the test |
 
 Reference data is in `tests/fixtures`. The data pipeline never reads it, so the checks are independent of it. Browser tests run against the production build and save screenshots in `test-results/`.
 
 `npm run check` uses the installed Chrome. `npm run test:browsers` runs the same tests in Firefox and WebKit, after `npx playwright install firefox webkit` once. WebKit is Safari's engine, not Safari itself.
 
-## Latest result: 2026-12-31, Phase 2 visual core
+## Latest result: 2026-12-31, Phase 2 with the Sun and Voyager 2
 
-71 unit tests and 14 Chrome tests pass, with lint, type check and production build. In WebKit 13 pass and one is skipped, because only Chromium lets a test read the clipboard. Every body, both eclipse types, the map and close-ups of Earth and Saturn were reviewed by eye.
+114 unit tests and 21 Chrome tests pass, with lint, type check and production build. In WebKit 20 pass and one is skipped, because only Chromium lets a test read the clipboard. Every body, both eclipse types, the map and close-ups of Earth and Saturn, and the whole Voyager 2 tour were reviewed by eye.
 
 Not covered: Firefox (its test build does not start on this Mac), Safari itself, Edge, graphics context loss, long sessions, screen readers.
 

@@ -54,6 +54,38 @@ Surface maps and credits are in [ASSETS.md](ASSETS.md). Each map is scaled so it
 
 Illustrative, not measured: Mars dust amount (0.4) and colour, Venus haze colour and asymmetry, ring colour and backscatter, water roughness, city light brightness.
 
+## Solar activity
+
+Built by `python3 tools/solar/build_solar.py`. Coverage, sources and checksums are in `src/engines/astronomy/data/solar.json`.
+
+| Data | Source | Coverage |
+| --- | --- | --- |
+| Sunspot groups: place, area, class, spot count | [Solar Cycle Science](http://solarcyclescience.com/activeregions.html): Royal Greenwich Observatory to 1976, then USAF and NOAA | 1950 to October 2026, daily |
+| The newest sunspot groups | NOAA SWPC region reports, through the [HEK](https://www.lmsal.com/hek/) | To the build date |
+| M and X flares | [NOAA GOES X-ray reports](https://www.ngdc.noaa.gov/stp/space-weather/solar-data/solar-features/solar-flares/x-rays/goes/xrs/) | September 1975 to 2015 |
+| M and X flares | NOAA SWPC reports, through the HEK | 2016 to the build date |
+
+- Classes are as reported at the time. NOAA later found that GOES 8 to 15 values should be about 1.4 times higher; they are not rescaled.
+- Reports before 28 April 1980 give whole classes, so X15 means X15.0.
+- About 18% of flares have no reported place and no matching region. They are listed but not drawn.
+- Entries whose peak comes before the start, or over 12 hours after it, are clerical errors and are left out. An end over 12 hours after the start is replaced by one as long after the peak as the rise.
+- Spot groups fade in and out over a day, because they are observed once a day.
+- Illustrative: how a group's area is shared between spots, group length before 1982, and the length in degrees of each McIntosh class.
+
+**Check:** on one date in each year from 1951 to 2026, every group falls on the side of the Sun that faces Earth under our independent rotation model. For 9 May 2024 at 12:00 UTC, the groups were compared by eye with NASA's SDO/HMI image of that minute, and every visible group matched in place.
+
+## Voyager 2
+
+- Source: [JPL Horizons](https://ssd.jpl.nasa.gov/horizons/), target -32, ecliptic J2000, retrieved 2026-12-31.
+- Until 29 August 1989 Horizons uses a patched-conic reconstruction that it describes as of rough accuracy. After that it uses a 2022 fit to tracking data by R. Jacobson, and a prediction for later years.
+- The path begins 63 minutes after liftoff and ends on 2 January 2050.
+- Interpolation error is at most 0.5 km, or one millionth of the distance to the segment's centre if that is larger.
+- At the joins between planet and Sun segments the position jumps by up to 13,600 km, 30 days from the planet. Horizons itself has this difference between its Voyager and planet solutions. It is 3 millionths of the distance from the Sun.
+- Dimensions, mass and power: [NASA NSSDCA 1977-076A](https://nssdc.gsfc.nasa.gov/nmc/spacecraft/display.action?id=1977-076A). Timeline dates cite NASA or JPL in the interface.
+- NASA pages disagree on when Voyager 2 left the heliosphere. JPL's announcement, 5 November 2018, is used.
+
+**Check:** 9 cruise epochs and 24 flyby epochs fetched separately from Horizons. Flybys agree within 5 km. All four closest approaches fall within a minute of the published times, and their heights within 5% of the published, rounded ones.
+
 ## Time
 
 - From 1972: UTC with the leap-second table in NAIF kernel naif0012.tls. No leap second after 2017 is assumed; future ones are unpredictable.

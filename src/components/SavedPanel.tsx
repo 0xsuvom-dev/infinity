@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { BODIES } from '../engines/astronomy/bodies';
+import { nameOf } from '../engines/missions/voyager2';
 import { MAX_NAME_LENGTH } from '../engines/universe/savedViews';
 import { parseView } from '../engines/universe/viewLink';
 import { useUiStore } from '../stores/uiStore';
@@ -7,7 +7,7 @@ import { formatUtc } from '../utilities/format';
 
 function describe(link: string): string {
   const view = parseView(link)?.view;
-  return view ? `${BODIES[view.body].name}, ${formatUtc(view.utcMs)}` : '';
+  return view ? `${nameOf(view.body)}, ${formatUtc(view.utcMs)}` : '';
 }
 
 export function SavedPanel() {

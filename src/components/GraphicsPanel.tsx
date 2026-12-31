@@ -44,8 +44,8 @@ export function GraphicsPanel() {
   const setQuality = useUiStore((s) => s.setQuality);
   const preset = presetOf(quality);
   return (
-    <section aria-label="Graphics">
-      <h2>Graphics</h2>
+    <section aria-label="Picture quality">
+      <h2>Picture quality</h2>
       <p>{preset ? 'Choose a preset, or change one setting.' : 'Custom settings.'}</p>
       <div className="presets">
         {PRESET_NAMES.map((name) => (

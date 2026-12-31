@@ -9,7 +9,15 @@
 - Atmospheres scatter light once, so twilight and dusty air are too dark. They are simple columns without weather.
 - City lights and the red of a lunar eclipse are brighter than reality, and a faint fill keeps night sides visible.
 - Saturn's F ring looks dashed from far away because it is thinner than a pixel.
-- The Sun has no spots, corona or flares.
+- Voyager 2's path until August 1989 is a reconstruction JPL calls rough, and future positions are predictions.
+- Voyager 2's boom angles, instrument shapes, colours and roll are approximate. Its antenna always points at Earth; the real spacecraft sometimes turned away. A faint fill light keeps its dark side visible, and planets cast no shadow on it.
+- The planets' moons, apart from Earth's, are missing from the flybys. So are the rings of Jupiter, Uranus and Neptune.
+- Launch itself is not shown. The path begins 63 minutes later.
+- On a low battery Chrome may limit the page to 30 fps to save energy.
+- The Sun's record ends on the day the data was built, now 30 December 2026. Later dates, including the player's own "now", show no spots or flares until `tools/solar/build_solar.py` is run again.
+- Sunspot groups have real places and sizes, but the shape of single spots is a typical layout. The far side is empty, because it was not observed.
+- The Sun's colour, texture, prominences and corona are illustrative. Flares are drawn far brighter than in visible light, and about 18% have no recorded place, so they are only listed.
+- Some regions drift by a few degrees from day to day, because observers round their positions.
 - Maps are JPEG and take full size in graphics memory: about 43 MB for each 4K map. GPU-compressed KTX2 needs an encoder that is not installed.
 - The Cinematic preset from PERF-005 does not exist yet. It belongs with photo mode, where frames may take longer.
 - Mars and the giant planets sit at their system's barycentre ([decision 9](DECISIONS.md)).
@@ -21,4 +29,5 @@
 - When the tab is hidden, simulated time stops. Press `N` to return to the current time.
 - three.js logs a `THREE.Clock` deprecation warning. It comes from React Three Fiber 9.8.2.
 - Chrome and WebKit are tested. Safari itself has not been opened, and Edge is untested. Firefox is untested: Playwright's Firefox 162 stops on this Mac with "Could not find profile folder" before it loads a page.
-- The interface is designed for desktop sizes and has no small-screen layout. Label placement assumes the menus' desktop size.
+- The interface is designed for desktop sizes, checked down to 1100 x 700, and has no small-screen layout. Zooming needs a wheel, trackpad or keyboard; pinching a touch screen does not work.
+- No new player has tried the interface yet.

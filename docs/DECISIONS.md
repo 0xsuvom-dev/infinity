@@ -53,3 +53,18 @@ NASA's ready-made cloud map could not be reached. Combining four satellites from
 
 ### 18. JPEG maps, not KTX2 (2026-12-31)
 KTX2 would use less graphics memory but needs an encoder that is not installed. Detailed maps load only for the body in focus instead. Reconsider when more maps are on screen at once.
+
+### 19. A filtered Sun with a real record (2026-12-31)
+A true white-light Sun is a nearly blank white disc. The Sun is drawn as through a solar filter, labelled as such, while spots and flares come only from observations. Dates without a record stay empty instead of showing invented activity.
+
+### 20. Mission paths are state vectors, not Chebyshev series (2026-12-31)
+A flyby changes speed too quickly for the fixed segments used for planets. Unevenly spaced positions and velocities describe 72 years in 409 rows (23 kB). This replaces the format suggested in the backlog.
+
+### 21. Flyby views open two hours early (2026-12-31)
+At closest approach Voyager 2 was over the night side of Saturn, Uranus and Neptune, so the view would be almost black. The interface says so, and the listed times stay exact.
+
+### 22. The interface shows one thing at a time (2026-12-31)
+The owner found the first interface confusing: every tool was visible and nothing said where to begin. Now the start screen offers two choices, and tools appear when they are in use. Accuracy and scale notes stay in the interface, one click away; the map's "not to scale" label is always visible on the map.
+
+### 23. A start screen before the scroll sequence (2026-12-31)
+PRD section 17 describes a long scrolling introduction. A player needs a clear first action more, so that came first. The scroll sequence can be added around it later.

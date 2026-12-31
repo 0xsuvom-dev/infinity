@@ -11,7 +11,7 @@ Status and planning for the Part II features of the [PRD](PRD.md). IDs match its
 | Celestial bookmarks | Done as saved views, stored in the browser |
 | Improved scientific information | Done for the ten current bodies |
 | Planet comparison | Partly done: each body against Earth. Comparing any two bodies is open |
-| Historical mission visualization (E3) | Next, with Phase 2 |
+| Historical mission visualization (E3) | Voyager 2 done; more missions open |
 | Exploration history (E18) | Phase 2, with the save system |
 
 ## Overlap with Part I
@@ -34,14 +34,14 @@ These are single features. Build them once, under the ID on the left.
 | --- | --- |
 | **Purpose** | Teach real exploration by letting players fly alongside it. |
 | **Player experience** | Pick a mission, scrub its timeline, watch the real path, switch cameras. A separate, labelled mode allows fictional what-ifs. |
-| **Implementation** | Offline pipeline converts Horizons or SPICE trajectories to the existing Chebyshev format, one lazy-loaded file per mission. Timeline events are data files with sources. |
+| **Implementation** | Offline pipeline converts Horizons or SPICE trajectories to thinned state vectors ([decision 20](DECISIONS.md)), one lazy-loaded file per mission. Timeline events are data files with sources. |
 | **Depends on** | Phase 1 ephemeris pipeline (ready). Spacecraft models need Phase 2. |
 | **Priority and phase** | P1. First mission in Phase 2; more as data is verified. |
 | **Accepted when** | Position matches Horizons at independent epochs; every timeline entry cites a source; fiction can never appear in historical mode. |
 | **Scientific limits** | Coverage differs by mission. Apollo translunar data and rover drives must be checked for availability before being promised. |
 | **Performance** | Load only the selected mission; target under 500 kB each. |
 | **Risks** | Trajectory gaps; short manoeuvres need finer segments than planets. |
-| **Status** | Not started. Recommended first mission: Voyager 2, which passes four planets already in the game. |
+| **Status** | Voyager 2 built. Open: further missions, comparison between missions, and the separate fictional mode. |
 
 ## E4. Astronomical events
 

@@ -1,5 +1,6 @@
 import { SRGBColorSpace, TextureLoader, type Texture } from 'three';
-import { BODIES, type BodyId } from '../astronomy/bodies';
+import { BODIES } from '../astronomy/bodies';
+import type { FocusId } from '../missions/craft';
 import type { Quality } from './quality';
 import manifest from './data/textures.json';
 
@@ -8,8 +9,8 @@ type MapName = keyof typeof manifest.maps;
 /** Bodies with a global map. Venus shows cloud tops; Uranus and Neptune have no public map. */
 export const MAPPED_BODIES = ['mercury', 'earth', 'moon', 'mars', 'jupiter', 'saturn'] as const;
 export type MappedBody = (typeof MAPPED_BODIES)[number];
-export const isMapped = (id: BodyId): id is MappedBody =>
-  (MAPPED_BODIES as readonly BodyId[]).includes(id);
+export const isMapped = (id: FocusId): id is MappedBody =>
+  (MAPPED_BODIES as readonly FocusId[]).includes(id);
 
 /** Scales a map so its average reflectance equals the body's measured albedo. */
 export function mapGain(id: MappedBody): number {

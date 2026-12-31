@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- Start screen with two choices: fly with Voyager 2, or explore freely.
+- A clear screen by default: one sentence about each place, a row of places and one menu. Time, map and tour controls appear only in use.
+- Hints for the first minute.
+- Plain wording: kilometres and Celsius, with scientific values, sources and accuracy notes under Details.
+- Orbit lines show on the map and from far away. The menu can keep them on up close.
+- Voyager 2: its real path from 1977 to 2050, a five-minute tour of the four flybys, a sourced timeline, camera views beside the spacecraft, and live distance and signal time.
+- A blazing Sun with the recorded sunspot groups of any date from 1950, and the M and X flares recorded since 1975. Step through X flares from the Sun's panel.
 - Surface maps from NASA and USGS, with every body turned to its true longitude.
 - Atmospheres on Earth, Venus and Mars; clouds, city lights and sun glint on Earth.
 - Saturn's rings from Voyager 2 measurements, with ring and planet shadows.

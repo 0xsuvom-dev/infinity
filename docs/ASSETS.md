@@ -7,6 +7,9 @@ No third-party models, fonts or audio are included. The interface uses system fo
 | `public/favicon.svg` | Made for this project | Project-owned |
 | `public/data/textures/*.jpg` | NASA and USGS, listed below | See usage terms |
 | `src/engines/rendering/data/saturnRings.json` | NASA Planetary Data System, Ring-Moon Systems Node | See usage terms |
+| `public/data/solar/*` | Royal Greenwich Observatory, USAF and NOAA observations, listed in [data sources](DATA_SOURCES.md) | No licence is stated on the source pages. USAF and NOAA data are US government work. Credit D. Hathaway, Solar Cycle Science, for the sunspot compilation |
+| `public/data/missions/voyager-2.bin` | NASA/JPL Horizons | See usage terms |
+| Voyager 2 model | Built in code (`spacecraft.ts`) from dimensions published by NASA NSSDCA | Project-owned |
 
 ## Surface maps
 
@@ -26,6 +29,6 @@ Built by `python3 tools/textures/build_textures.py`, which needs ffmpeg. Source 
 
 - NASA's media guidelines say NASA imagery, including texture maps, is generally not under US copyright. It must be credited and must not suggest endorsement.
 - USGS lists MDIM 2.1 as "Public domain" with no use constraints. The equivalent page for the other USGS-served maps has not been checked.
-- Before public release: check the remaining USGS pages and the JPL and Space Science Institute image policies, and show these credits in the application (AC-016).
+- Before public release: confirm the terms of the Greenwich sunspot data, check the remaining USGS pages and the JPL and Space Science Institute image policies, and show these credits in the application (AC-016).
 
 Add a row with source, author, licence and changes when adding an asset.

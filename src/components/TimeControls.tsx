@@ -34,7 +34,9 @@ function DateForm({ onClose }: { onClose: () => void }) {
           value={value}
           onChange={(e) => setValue(e.target.value)}
           onKeyDown={(e) => {
-            if (e.key === 'Escape') onClose();
+            if (e.key !== 'Escape') return;
+            e.stopPropagation();
+            onClose();
           }}
         />
       </label>
@@ -49,12 +51,13 @@ export function TimeControls() {
   const paused = useUiStore((s) => s.paused);
   const rateIndex = useUiStore((s) => s.rateIndex);
   const atTimeLimit = useUiStore((s) => s.atTimeLimit);
+  const touring = useUiStore((s) => s.tour !== null);
   const togglePause = useUiStore((s) => s.togglePause);
   const stepRate = useUiStore((s) => s.stepRate);
   const returnToNow = useUiStore((s) => s.returnToNow);
   const utcRef = useLiveText<HTMLParagraphElement>(readUtc);
   return (
-    <section className="time" aria-label="Simulation time">
+    <section className="time" aria-label="Time">
       <p className="utc" ref={utcRef} data-testid="utc" />
       {editing ? (
         <DateForm onClose={() => setEditing(false)} />
@@ -63,7 +66,7 @@ export function TimeControls() {
           <button
             type="button"
             onClick={() => stepRate(-1)}
-            disabled={rateIndex === 0}
+            disabled={rateIndex === 0 && !touring}
             aria-label="Slower"
           >
             −
@@ -79,14 +82,14 @@ export function TimeControls() {
           >
             +
           </button>
-          <button type="button" onClick={returnToNow}>Now</button>
-          <button type="button" onClick={() => setEditing(true)}>Set date</button>
+          <button type="button" onClick={returnToNow}>Back to now</button>
+          <button type="button" onClick={() => setEditing(true)}>Pick a date</button>
         </div>
       )}
       <p className="rate" role="status">
         {atTimeLimit
-          ? 'Stopped: positions are only supported from 1950 to 2050'
-          : `${TIME_RATES[rateIndex]?.label}${paused ? ', paused' : ''}`}
+          ? 'Stopped: this game only covers 1950 to 2050'
+          : `${touring ? 'Tour speed: slows down near planets' : TIME_RATES[rateIndex]?.label}${paused ? ', paused' : ''}`}
       </p>
     </section>
   );

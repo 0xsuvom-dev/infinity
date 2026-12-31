@@ -6,16 +6,19 @@ Apple M5 MacBook Pro, 16 GB. Headless Chrome, 1440 x 900 at pixel ratio 2. With 
 
 Frame times without the cap show the headroom. The camera is as close as it goes, which is the worst case. The budget for 60 fps is 16.7 ms.
 
-| Preset | Earth, median and 95th percentile | Saturn, median and 95th percentile |
-| --- | --- | --- |
-| Low | 2.2 and 2.4 ms | 0.7 and 2.4 ms |
-| Medium | 4.7 and 5.0 ms | 2.5 and 3.7 ms |
-| High (default) | 9.4 and 10.8 ms | 4.9 and 6.1 ms |
-| Ultra | 13.9 and 14.9 ms | 4.9 and 6.1 ms |
+| Preset | Earth, median and 95th percentile | Saturn, median and 95th percentile | Sun, median and 95th percentile |
+| --- | --- | --- | --- |
+| Low | 2.2 and 2.4 ms | 0.7 and 2.4 ms | 2.4 and 3.5 ms |
+| Medium | 4.7 and 5.0 ms | 2.5 and 3.7 ms | 7.0 and 8.3 ms |
+| High (default) | 9.4 and 10.8 ms | 4.9 and 6.1 ms | 11.5 and 12.3 ms |
+| Ultra | 13.9 and 14.9 ms | 4.9 and 6.1 ms | 12.6 and 13.9 ms |
+
+Voyager 2 views, uncapped, High preset: launch 4.8 and 5.1 ms, Saturn flyby 4.8 and 5.4 ms, whole path 3.6 and 3.9 ms (median and 95th percentile). At most 59 draw calls. Its path file is 23 kB, loaded on demand.
 
 - Atmosphere samples are the main cost on Earth. Resolution is next.
 - Draw calls: 21 for Earth, 30 for the map, now counting every bloom pass. Triangles: 182,414 and 474,766.
-- JavaScript is 1,233 kB (343 kB gzipped). Base maps are 2.8 MB for all six bodies; a 4K map adds up to 3.2 MB when its body is in focus.
+- JavaScript is 1,272 kB (356 kB gzipped). Base maps are 2.8 MB for all six bodies; a 4K map adds up to 3.2 MB when its body is in focus.
+- The solar record is 2.2 MB (about 0.95 MB compressed) and loads after the first view.
 - Not measured: battery use, heat, long sessions and other graphics hardware.
 
 ## Phase 1, 2026-12-31

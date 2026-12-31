@@ -5,8 +5,9 @@ import { BodyLabels } from '../components/BodyLabels';
 import { Hud } from '../components/Hud';
 import { useCameraInput } from '../components/useCameraInput';
 import { loadEphemeris } from '../engines/astronomy/ephemeris';
+import { loadSolarActivity } from '../engines/astronomy/solarActivity';
 import { SolarScene } from '../engines/rendering/SolarScene';
-import { startSimulation } from '../engines/universe/simulation';
+import { simulation, startSimulation } from '../engines/universe/simulation';
 import { useUiStore } from '../stores/uiStore';
 
 const isWebGl2Supported = (() => {
@@ -18,6 +19,7 @@ const isWebGl2Supported = (() => {
 
 function Universe() {
   const surface = useRef<HTMLDivElement>(null);
+  const screen = useUiStore((s) => s.screen);
   const pixelRatio = useUiStore((s) => s.quality.pixelRatio);
   const contextLost = useUiStore((s) => s.contextLost);
   const setContextLost = useUiStore((s) => s.setContextLost);
@@ -37,7 +39,7 @@ function Universe() {
       <div className="viewport" ref={surface}>
         <Canvas
           dpr={[1, pixelRatio]}
-          // Logarithmic depth covers a few km to billions of km in one buffer.
+          // Logarithmic depth covers a few metres to billions of km in one buffer.
           // Half-float output keeps light brighter than the display until tone mapping.
           gl={{
             antialias: true,
@@ -45,7 +47,7 @@ function Universe() {
             logarithmicDepthBuffer: true,
             outputBufferType: HalfFloatType,
           }}
-          camera={{ fov: 45, near: 1, far: 1e11 }}
+          camera={{ fov: 45, near: 1e-3, far: 1e11 }}
           onCreated={({ gl }) => {
             // SolarScene resets the counters once per frame, not once per pass.
             gl.info.autoReset = false;
@@ -56,7 +58,7 @@ function Universe() {
           <SolarScene />
         </Canvas>
       </div>
-      <BodyLabels />
+      {screen === 'explore' && <BodyLabels />}
       <Hud />
       {contextLost && (
         <p className="notice" role="alert">
@@ -78,6 +80,17 @@ export function App() {
         if (cancelled) return;
         startSimulation(ephemeris, Date.now());
         setStatus('ready');
+        const { setSolarStatus } = useUiStore.getState();
+        loadSolarActivity(import.meta.env.BASE_URL).then(
+          (activity) => {
+            simulation.solar = activity;
+            setSolarStatus('ready');
+          },
+          (error: unknown) => {
+            console.error(error);
+            setSolarStatus('failed');
+          },
+        );
       },
       (error: unknown) => {
         if (cancelled) return;
@@ -105,6 +118,6 @@ export function App() {
       </div>
     );
   }
-  if (status === 'loading') return <p className="loading" role="status">Loading planet positions</p>;
+  if (status === 'loading') return <p className="loading" role="status">Getting the planets ready</p>;
   return <Universe />;
 }

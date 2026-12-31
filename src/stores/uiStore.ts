@@ -1,6 +1,11 @@
 import { create } from 'zustand';
 import type { BodyId } from '../engines/astronomy/bodies';
+import { CRAFT_ID, type FocusId } from '../engines/missions/craft';
+import { TOUR_END_MS, TOUR_START_MS, tourRate, tourShot, type TourShot } from '../engines/missions/tour';
+import { loadTrajectory } from '../engines/missions/trajectory';
+import { MOMENTS, viewTime, type MissionMoment } from '../engines/missions/voyager2';
 import type { AstronomicalEvent } from '../engines/astronomy/events';
+import { distance, length } from '../engines/coordinates/vec3';
 import { zoomBy } from '../engines/camera/orbitCamera';
 import { loadQuality, storeQuality, type Quality } from '../engines/rendering/quality';
 import {
@@ -10,40 +15,74 @@ import {
   type SavedView,
 } from '../engines/universe/savedViews';
 import {
+  chaseCraft,
+  craftDistance,
   goTo,
   goToBody,
   goToFacing,
   setMap,
   setTime,
   simulation,
+  stateOf,
+  viewJourney,
 } from '../engines/universe/simulation';
+import {
+  GUIDE_DONE,
+  loadGuideStep,
+  nextGuideStep,
+  storeGuideDone,
+  type GuideAction,
+} from '../engines/universe/guide';
 import { encodeView, parseView, type View } from '../engines/universe/viewLink';
 
 export const TIME_RATES = [
-  { label: 'Real time', rate: 1 },
-  { label: '1 min/s', rate: 60 },
-  { label: '1 hour/s', rate: 3600 },
-  { label: '1 day/s', rate: 86_400 },
-  { label: '10 days/s', rate: 864_000 },
-  { label: '100 days/s', rate: 8_640_000 },
+  { label: 'Normal speed', rate: 1 },
+  { label: '1 minute every second', rate: 60 },
+  { label: '1 hour every second', rate: 3600 },
+  { label: '1 day every second', rate: 86_400 },
+  { label: '10 days every second', rate: 864_000 },
+  { label: '100 days every second', rate: 8_640_000 },
 ] as const;
 
-export type Panel = 'info' | 'events' | 'saved' | 'graphics';
+export type Panel = 'menu' | 'info' | 'events' | 'missions' | 'saved' | 'graphics';
+
+export type MissionView = 'craft' | 'planet' | 'journey';
 
 interface UiState {
-  focus: BodyId;
+  screen: 'start' | 'explore';
+  /** Following the real clock. The time controls show only when this is false. */
+  live: boolean;
+  /** Index of the current hint. */
+  guideStep: number;
+  /** The menu was opened to type a name. */
+  finding: boolean;
+  explore: () => void;
+  showStart: () => void;
+  openTime: () => void;
+  openFinder: () => void;
+  startGuide: () => void;
+  endGuide: () => void;
+  guideDid: (action: GuideAction) => void;
+  focus: FocusId;
   paused: boolean;
   rateIndex: number;
   atTimeLimit: boolean;
   map: boolean;
+  /** Draw paths up close too, not only on the map and from far away. */
   showOrbits: boolean;
   showPerformance: boolean;
   contextLost: boolean;
-  panel: Panel;
+  /** What the side panel shows. Null keeps the view clear. */
+  panel: Panel | null;
   message: string;
   savedViews: SavedView[];
   quality: Quality;
-  focusBody: (id: BodyId) => void;
+  /** Sunspot and flare records load after the first view. */
+  solarStatus: 'loading' | 'ready' | 'failed';
+  mission: 'none' | 'loading' | 'ready' | 'failed';
+  /** The shot on screen while the tour plays. */
+  tour: TourShot | null;
+  focusBody: (id: FocusId) => void;
   zoom: (logStep: number) => void;
   toggleMap: () => void;
   toggleOrbits: () => void;
@@ -52,18 +91,26 @@ interface UiState {
   returnToNow: () => void;
   goToDate: (utcMs: number) => void;
   goToEvent: (event: AstronomicalEvent) => void;
+  goToFlare: (direction: 1 | -1) => void;
+  loadMission: () => Promise<boolean>;
+  viewMission: (view: MissionView) => void;
+  goToMoment: (moment: MissionMoment) => void;
+  playTour: () => Promise<void>;
+  followTour: () => void;
+  stopTour: () => void;
+  setSolarStatus: (status: UiState['solarStatus']) => void;
   stopAtTimeLimit: () => void;
   openLink: (fragment: string) => void;
   saveView: (name: string) => void;
   deleteView: (id: string) => void;
   setQuality: (quality: Quality) => void;
-  setPanel: (panel: Panel) => void;
+  setPanel: (panel: Panel | null) => void;
   setMessage: (message: string) => void;
   togglePerformance: () => void;
   setContextLost: (lost: boolean) => void;
 }
 
-const prefersReducedMotion = (): boolean =>
+export const prefersReducedMotion = (): boolean =>
   window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 export function currentView(): View {
@@ -79,44 +126,78 @@ export function currentView(): View {
 }
 
 export const useUiStore = create<UiState>()((set, get) => ({
+  // A shared link goes straight to its view.
+  screen: window.location.hash.length > 1 ? 'explore' : 'start',
+  live: true,
+  guideStep: loadGuideStep(window.localStorage),
+  finding: false,
+  explore: () => set({ screen: 'explore' }),
+  showStart: () => {
+    get().returnToNow();
+    if (get().map) get().toggleMap();
+    goToBody(simulation, 'earth', prefersReducedMotion());
+    set({ screen: 'start', focus: 'earth', panel: null, message: '' });
+  },
+  openTime: () => set({ live: false, panel: null }),
+  openFinder: () => set({ panel: 'menu', finding: true }),
+  startGuide: () => set({ guideStep: 0, panel: null }),
+  endGuide: () => {
+    storeGuideDone(window.localStorage);
+    set({ guideStep: GUIDE_DONE });
+  },
+  guideDid: (action) => {
+    const { guideStep, screen, tour } = get();
+    if (screen === 'explore' && !tour) set({ guideStep: nextGuideStep(guideStep, action) });
+  },
+
   focus: 'earth',
   paused: false,
   rateIndex: 0,
   atTimeLimit: false,
   map: false,
-  showOrbits: true,
+  showOrbits: false,
   showPerformance: false,
   contextLost: false,
-  panel: 'info',
+  panel: null,
   message: '',
   savedViews: loadSavedViews(window.localStorage),
   quality: loadQuality(window.localStorage),
+  solarStatus: 'loading',
+  mission: 'none',
+  tour: null,
 
   focusBody: (id) => {
+    if (id === CRAFT_ID && !simulation.craft) return;
     goToBody(simulation, id, prefersReducedMotion());
-    set({ focus: id, panel: 'info' });
+    // Open facts follow the player to the next place. Other panels get out of the way.
+    set((s) => ({ focus: id, panel: s.panel === 'info' ? 'info' : null, tour: null }));
+    get().guideDid('pick');
   },
   zoom: (logStep) =>
     zoomBy(simulation.camera, logStep, simulation.display.radii[simulation.camera.focus]),
   toggleMap: () => {
     const map = !get().map;
     setMap(simulation, map, get().focus, prefersReducedMotion());
-    set({ map, focus: simulation.camera.focus });
+    set({ map, focus: simulation.camera.focus, tour: null });
   },
   toggleOrbits: () => set((s) => ({ showOrbits: !s.showOrbits })),
 
-  togglePause: () => set((s) => ({ paused: !s.paused })),
+  togglePause: () => set((s) => ({ paused: !s.paused, live: false })),
   stepRate: (direction) =>
     set((s) => ({
+      tour: null,
+      live: false,
       rateIndex: Math.min(Math.max(s.rateIndex + direction, 0), TIME_RATES.length - 1),
     })),
   returnToNow: () => {
     setTime(simulation, Date.now());
-    set({ rateIndex: 0, paused: false, atTimeLimit: false });
+    set({ rateIndex: 0, paused: false, atTimeLimit: false, tour: null, live: true });
+    leaveMissingCraft();
   },
   goToDate: (utcMs) => {
     setTime(simulation, utcMs);
-    set({ paused: true, atTimeLimit: false });
+    set({ paused: true, atTimeLimit: false, tour: null, message: '', live: false });
+    leaveMissingCraft();
   },
   goToEvent: (event) => {
     get().goToDate(event.utcMs);
@@ -125,17 +206,94 @@ export const useUiStore = create<UiState>()((set, get) => ({
     goToFacing(simulation, event.focus, event.viewFrom, prefersReducedMotion());
     set({ focus: event.focus, map: false, rateIndex: 0 });
   },
-  stopAtTimeLimit: () => set({ paused: true, atTimeLimit: true }),
+  loadMission: async () => {
+    if (simulation.trajectory) return true;
+    set({ mission: 'loading' });
+    try {
+      simulation.trajectory = await loadTrajectory(CRAFT_ID, import.meta.env.BASE_URL);
+      setTime(simulation, simulation.utcMs);
+      set({ mission: 'ready' });
+      return true;
+    } catch (error) {
+      console.error(error);
+      set({ mission: 'failed' });
+      return false;
+    }
+  },
+  viewMission: (view) => {
+    if (!simulation.craft) return;
+    simulation.mapGoal = 0;
+    const instant = prefersReducedMotion();
+    if (view === 'journey') viewJourney(simulation, craftDistance(simulation), instant);
+    else if (view === 'planet') chaseCraft(simulation, nearestPlanet(), instant);
+    else goToBody(simulation, CRAFT_ID, instant);
+    set({ focus: simulation.camera.focus, map: false, tour: null });
+  },
+  goToMoment: (moment) => {
+    get().goToDate(viewTime(moment));
+    get().viewMission(moment.planet ? 'planet' : 'journey');
+    set({ rateIndex: 0 });
+  },
+  playTour: async () => {
+    if (!(await get().loadMission())) return;
+    setTime(simulation, TOUR_START_MS);
+    simulation.mapGoal = 0;
+    set({
+      screen: 'explore', panel: null, live: false,
+      map: false, paused: false, atTimeLimit: false, rateIndex: 0, tour: null, message: '',
+    });
+    showShot(tourShot(TOUR_START_MS));
+  },
+  followTour: () => {
+    const { tour } = get();
+    if (!tour) return;
+    if (simulation.utcMs >= TOUR_END_MS) {
+      set({ tour: null, paused: true, message: 'That was the tour. Voyager 2 is still flying today.' });
+      return;
+    }
+    const shot = tourShot(simulation.utcMs);
+    if (shot.caption !== tour.caption) showShot(shot);
+  },
+  stopTour: () => set({ tour: null, paused: true, rateIndex: 0 }),
+  goToFlare: (direction) => {
+    const flare = simulation.solar?.strongFlare(simulation.utcMs, direction);
+    if (!flare) {
+      set({ message: `There is no ${direction === 1 ? 'later' : 'earlier'} X flare in the record.` });
+      return;
+    }
+    setTime(simulation, flare.startMs);
+    simulation.mapGoal = 0;
+    goToFacing(simulation, 'sun', 'earth', prefersReducedMotion());
+    // One minute a second plays a typical flare in under a minute.
+    set({
+      focus: 'sun', map: false, paused: false, rateIndex: 1, atTimeLimit: false, message: '', tour: null,
+      live: false,
+    });
+  },
+  setSolarStatus: (solarStatus) => set({ solarStatus }),
+  stopAtTimeLimit: () => set({ paused: true, atTimeLimit: true, tour: null, live: false }),
 
   openLink: (fragment) => {
+    set({ screen: 'explore' });
     const parsed = parseView(fragment);
     if (!parsed) {
       set({ message: 'That view link is not valid, so the current view was kept.' });
       return;
     }
+    if (parsed.view.body === CRAFT_ID && !simulation.trajectory) {
+      void get().loadMission().then((loaded) => {
+        if (loaded) get().openLink(fragment);
+        else set({ message: 'The Voyager 2 path could not be loaded, so the current view was kept.' });
+      });
+      return;
+    }
     const { view, sameDataset } = parsed;
-    setMap(simulation, view.map, view.body, true);
     get().goToDate(view.utcMs);
+    if (view.body === CRAFT_ID && !simulation.craft) {
+      set({ message: BEFORE_LAUNCH });
+      return;
+    }
+    setMap(simulation, view.map, view.body, true);
     goTo(simulation, { ...view, focus: view.body }, true);
     set({
       focus: view.body,
@@ -163,11 +321,38 @@ export const useUiStore = create<UiState>()((set, get) => ({
     storeQuality(window.localStorage, quality);
     set({ quality });
   },
-  setPanel: (panel) => set({ panel }),
+  setPanel: (panel) => set({ panel, finding: false }),
   setMessage: (message) => set({ message }),
   togglePerformance: () => set((s) => ({ showPerformance: !s.showPerformance })),
   setContextLost: (contextLost) => set({ contextLost }),
 }));
 
 export const currentRate = (s: UiState): number =>
-  s.paused ? 0 : (TIME_RATES[s.rateIndex]?.rate ?? 1);
+  s.paused ? 0 : s.tour ? tourRate(simulation.utcMs) : (TIME_RATES[s.rateIndex]?.rate ?? 1);
+
+const BEFORE_LAUNCH = 'Voyager 2 was launched on 20 August 1977, so it is not shown on this date.';
+
+/** The spacecraft may not exist on a newly chosen date. */
+function leaveMissingCraft(): void {
+  if (simulation.camera.focus !== CRAFT_ID || simulation.craft) return;
+  goToBody(simulation, 'earth', prefersReducedMotion());
+  useUiStore.setState({ focus: 'earth', message: BEFORE_LAUNCH });
+}
+
+/** The planet of the encounter in progress, otherwise whichever is nearest. */
+function nearestPlanet(): BodyId {
+  const craft = stateOf(simulation, CRAFT_ID).position;
+  const planets = MOMENTS.flatMap((moment) => moment.planet ?? []);
+  const gap = (id: BodyId) => distance(simulation.states[id].position, craft);
+  return planets.reduce((best, id) => (gap(id) < gap(best) ? id : best));
+}
+
+function showShot(shot: TourShot): void {
+  const instant = prefersReducedMotion();
+  if (shot.view === 'planet') chaseCraft(simulation, shot.planet, instant);
+  else {
+    const reach = Math.max(craftDistance(simulation), length(simulation.states[shot.planet].position));
+    viewJourney(simulation, reach, instant);
+  }
+  useUiStore.setState({ tour: shot, focus: simulation.camera.focus });
+}

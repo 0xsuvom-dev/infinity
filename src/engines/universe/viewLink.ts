@@ -1,11 +1,11 @@
-import { isBodyId, type BodyId } from '../astronomy/bodies';
 import { manifest } from '../astronomy/ephemeris';
 import { MAX_DISTANCE_KM } from '../camera/orbitCamera';
+import { CRAFT_ID, isFocusId, type FocusId } from '../missions/craft';
 import { SUPPORTED_RANGE_MS } from '../time/time';
 
 /** Everything needed to reproduce a view. */
 export interface View {
-  body: BodyId;
+  body: FocusId;
   utcMs: number;
   yaw: number;
   pitch: number;
@@ -48,10 +48,10 @@ export function parseView(fragment: string): ParsedView | null {
   const utcMs = /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(\.\d{3})?Z$/.test(time) ? Date.parse(time) : NaN;
   const yaw = number('yaw', -7, 7);
   const pitch = number('pitch', -Math.PI / 2, Math.PI / 2);
-  const distanceKm = number('km', 1000, MAX_DISTANCE_KM);
+  const distanceKm = number('km', body === CRAFT_ID ? 0.004 : 1000, MAX_DISTANCE_KM);
   const scale = params.get('scale');
   if (
-    !isBodyId(body) ||
+    !isFocusId(body) ||
     !(utcMs >= SUPPORTED_RANGE_MS.min && utcMs <= SUPPORTED_RANGE_MS.max) ||
     yaw === null || pitch === null || distanceKm === null ||
     (scale !== 'map' && scale !== 'true')

@@ -1,6 +1,6 @@
 # Progress
 
-**Active phase:** 2, Cinematic presentation. The visual core is built; Voyager 2 and the landing page are next.
+**Active phase:** 2, Cinematic presentation. The visual core, Voyager 2 and a simpler interface are built; the universe passport is next.
 
 ## Phase 2 so far (2026-12-31)
 
@@ -8,6 +8,9 @@
 - Surface maps for Mercury, Earth, the Moon, Mars, Jupiter and Saturn, turned to their true longitude
 - Atmospheres for Earth, Venus and Mars; Earth's clouds, city lights and sun glint
 - Saturn's rings from Voyager 2 measurements, with shadows both ways
+- A blazing Sun with recorded sunspots and flares
+- Voyager 2: real path, tour, sourced timeline and camera views
+- Start screen, clear view with one menu, first-minute hints and plain wording
 - Graphics presets and custom settings
 - Tests in WebKit, Safari's engine. Firefox is still untested ([known issues](KNOWN_ISSUES.md))
 
@@ -28,9 +31,9 @@ Application, architecture, tests, documentation and performance baseline.
 
 ## Next
 
-1. Voyager 2 as the first historical mission.
-2. Landing page and scroll sequence.
-3. Universe passport.
+1. Let 3 to 5 people try it without help, and note where they get stuck.
+2. Universe passport, for light goals.
+3. Scroll sequence around the start screen.
 4. Firefox and real Safari tests.
 
 ## Documents not yet created

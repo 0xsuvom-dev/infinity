@@ -1,0 +1,63 @@
+{
+  "voyager-2": {
+    "file": "data/missions/voyager-2.bin",
+    "bytes": 22904,
+    "sha256": "d23e40ec4a16cb686bbdaf8ed6b2a817d2e94f571ae6fc5a330f40bda17f962d",
+    "startJd": 2443376.147916667,
+    "endJd": 2469808.5,
+    "source": "JPL Horizons, target -32, ecliptic J2000",
+    "built": "2026-12-31",
+    "segments": [
+      {
+        "center": "earth",
+        "firstRow": 0,
+        "rows": 21
+      },
+      {
+        "center": "sun",
+        "firstRow": 21,
+        "rows": 34
+      },
+      {
+        "center": "jupiter",
+        "firstRow": 55,
+        "rows": 92
+      },
+      {
+        "center": "sun",
+        "firstRow": 147,
+        "rows": 12
+      },
+      {
+        "center": "saturn",
+        "firstRow": 159,
+        "rows": 79
+      },
+      {
+        "center": "sun",
+        "firstRow": 238,
+        "rows": 12
+      },
+      {
+        "center": "uranus",
+        "firstRow": 250,
+        "rows": 55
+      },
+      {
+        "center": "sun",
+        "firstRow": 305,
+        "rows": 7
+      },
+      {
+        "center": "neptune",
+        "firstRow": 312,
+        "rows": 75
+      },
+      {
+        "center": "sun",
+        "firstRow": 387,
+        "rows": 22
+      }
+    ]
+  }
+}

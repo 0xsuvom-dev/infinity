@@ -7,7 +7,7 @@ import { writeOsculatingOrbit } from '../astronomy/orbits';
 import { smoothstep } from '../camera/orbitCamera';
 import { heliocentricFactor, moonFactor } from '../coordinates/mapScale';
 import { distance } from '../coordinates/vec3';
-import { simulation } from '../universe/simulation';
+import { showsPaths, simulation } from '../universe/simulation';
 
 const POINTS = 256;
 const ORBITING = BODY_IDS.filter((id) => id !== 'sun');
@@ -19,7 +19,7 @@ const FADE_END = 12;
 /** Osculating two-body orbits for the current instant, in one draw call. */
 export function Orbits() {
   const lines = useRef<LineSegments>(null);
-  const showOrbits = useUiStore((s) => s.showOrbits);
+  const showOrbits = useUiStore((s) => s.showOrbits && s.screen === 'explore');
 
   const geometry = useMemo(() => {
     const vertices = ORBITING.length * POINTS * 2;
@@ -37,8 +37,10 @@ export function Orbits() {
 
   // SolarScene's callback has priority -1, so the simulation has already advanced.
   useFrame(() => {
-    const target = lines.current?.geometry;
-    if (!target || !showOrbits) return;
+    if (!lines.current) return;
+    lines.current.visible = showOrbits || showsPaths(simulation);
+    if (!lines.current.visible) return;
+    const target = lines.current.geometry;
     const position = target.getAttribute('position') as BufferAttribute;
     const color = target.getAttribute('color') as BufferAttribute;
     const vertices = position.array as Float32Array;
@@ -87,7 +89,7 @@ export function Orbits() {
   });
 
   return (
-    <lineSegments ref={lines} geometry={geometry} frustumCulled={false} visible={showOrbits}>
+    <lineSegments ref={lines} geometry={geometry} frustumCulled={false}>
       <lineBasicMaterial vertexColors transparent depthWrite={false} toneMapped={false} />
     </lineSegments>
   );

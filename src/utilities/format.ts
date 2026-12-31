@@ -1,9 +1,19 @@
-const AU_KM = 149_597_870.7;
 const LIGHT_SPEED_KM_S = 299_792.458;
+const MONTHS = 'Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' ');
 const integer = new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 });
 
 export function formatDistance(km: number): string {
-  return km >= 0.1 * AU_KM ? `${(km / AU_KM).toFixed(4)} AU` : `${integer.format(km)} km`;
+  if (km >= 1e9) return `${(km / 1e9).toFixed(3)} billion km`;
+  if (km >= 1e7) return `${(km / 1e6).toFixed(1)} million km`;
+  return `${integer.format(km)} km`;
+}
+
+/** Temperatures are stored as "95 to 390 K at equator". This gives "−178 to 117 °C". */
+export function toCelsius(kelvinText: string): string {
+  const [, low, high = ''] = /(?:([\d,]+) to )?([\d,]+) K/.exec(kelvinText) ?? [];
+  const convert = (text: string) =>
+    integer.format(Math.round(Number(text.replace(',', '')) - 273.15)).replace('-', '−');
+  return `${low ? `${convert(low)} to ` : ''}${convert(high)} °C`;
 }
 
 export function formatLightTime(km: number): string {
@@ -16,7 +26,9 @@ export function formatLightTime(km: number): string {
 }
 
 export function formatUtc(utcMs: number): string {
-  return `${new Date(utcMs).toISOString().slice(0, 19).replace('T', ' ')} UTC`;
+  const date = new Date(utcMs);
+  const time = date.toISOString().slice(11, 19);
+  return `${date.getUTCDate()} ${MONTHS[date.getUTCMonth()]} ${date.getUTCFullYear()}, ${time} UTC`;
 }
 
 export function formatPeriod(days: number): string {

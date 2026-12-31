@@ -1,0 +1,24 @@
+{
+  "built": "2026-12-31",
+  "epoch": "1950-01-01",
+  "sunspots": {
+    "file": "data/solar/sunspots.bin",
+    "rows": 148890,
+    "bytes": 1786680,
+    "sha256": "09b1b785cb2556e4094c03ebaeaba8ab219d791f7ac85491ba3f2def32838bb7",
+    "lastDay": 28122.0,
+    "sources": [
+      "Royal Greenwich Observatory and USAF/NOAA sunspot data, compiled by D. Hathaway, http://solarcyclescience.com/AR_Database",
+      "NOAA SWPC daily region reports through the HEK, https://www.lmsal.com/hek/her"
+    ]
+  },
+  "flares": {
+    "file": "data/solar/flares.json",
+    "rows": 8944,
+    "sha256": "3064e67897c0c3279b7498540bce32f379344e43f9bb47b37c1072240ce0d7ee",
+    "sources": [
+      "NOAA NCEI GOES X-ray reports 1975 to 2015, https://www.ngdc.noaa.gov/stp/space-weather/solar-data/solar-features/solar-flares/x-rays/goes/xrs",
+      "NOAA SWPC reports from 2016 through the HEK, https://www.lmsal.com/hek/her"
+    ]
+  }
+}

@@ -23,7 +23,8 @@ const disposeMaps = (maps: SurfaceMaps): void => {
  * body a detailed map. A 4096-pixel map takes about 43 MB of graphics memory.
  */
 export function useSurfaceMaps(materials: Record<BodyId, MeshStandardMaterial>): void {
-  const focus = useUiStore((s) => s.focus);
+  // Beside a planet with a spacecraft, the planet gets the detailed map.
+  const focus = useUiStore((s) => s.tour?.planet ?? s.focus);
   const width = useUiStore((s) => s.quality.textureWidth);
   const setMessage = useUiStore((s) => s.setMessage);
   const gl = useThree((s) => s.gl);

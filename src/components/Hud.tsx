@@ -1,13 +1,23 @@
+import { useEffect } from 'react';
+import { CRAFT_ID } from '../engines/missions/craft';
 import { simulation } from '../engines/universe/simulation';
-import { encodeView } from '../engines/universe/viewLink';
-import { currentView, useUiStore, type Panel } from '../stores/uiStore';
+import { useUiStore } from '../stores/uiStore';
+import { CraftFacts } from './CraftFacts';
 import { Destinations } from './Destinations';
 import { EventsPanel } from './EventsPanel';
 import { GraphicsPanel } from './GraphicsPanel';
+import { Guide } from './Guide';
 import { InfoPanel } from './InfoPanel';
+import { MainMenu } from './MainMenu';
+import { MissionsPanel } from './MissionsPanel';
+import { PlaceCard } from './PlaceCard';
 import { SavedPanel } from './SavedPanel';
+import { StartScreen } from './StartScreen';
 import { TimeControls } from './TimeControls';
+import { TourCaption } from './TourCaption';
 import { useLiveText } from './useLiveText';
+
+const MESSAGE_MS = 10_000;
 
 const readPerformance = () => {
   const { fps, medianMs, p95Ms } = simulation.frameStats.summarize();
@@ -20,33 +30,31 @@ const readPerformance = () => {
   ].join('  ·  ');
 };
 
-const PANELS: readonly { id: Panel; label: string }[] = [
-  { id: 'info', label: 'Facts' },
-  { id: 'events', label: 'Events' },
-  { id: 'saved', label: 'Saved' },
-  { id: 'graphics', label: 'Graphics' },
-];
-
 function SidePanel() {
   const focus = useUiStore((s) => s.focus);
   const panel = useUiStore((s) => s.panel);
   const setPanel = useUiStore((s) => s.setPanel);
   return (
     <aside className="side">
-      <div className="tabs">
-        {PANELS.map(({ id, label }) => (
-          <button key={id} type="button" aria-pressed={panel === id} onClick={() => setPanel(id)}>
-            {label}
-          </button>
-        ))}
+      <div className="buttons">
+        {panel === null && <button type="button" onClick={() => setPanel('menu')}>Menu</button>}
+        {panel !== null && panel !== 'menu' && (
+          <button type="button" onClick={() => setPanel('menu')}>Menu</button>
+        )}
+        {panel !== null && <button type="button" onClick={() => setPanel(null)}>Close</button>}
       </div>
-      <div className="side-content">
-        {/* Remounting per body refreshes the live values immediately. */}
-        {panel === 'info' && <InfoPanel key={focus} id={focus} />}
-        {panel === 'events' && <EventsPanel />}
-        {panel === 'saved' && <SavedPanel />}
-        {panel === 'graphics' && <GraphicsPanel />}
-      </div>
+      {panel !== null && (
+        <div className="side-content">
+          {panel === 'menu' && <MainMenu />}
+          {/* Remounting per body refreshes the live values immediately. */}
+          {panel === 'info' &&
+            (focus === CRAFT_ID ? <CraftFacts /> : <InfoPanel key={focus} id={focus} />)}
+          {panel === 'events' && <EventsPanel />}
+          {panel === 'missions' && <MissionsPanel />}
+          {panel === 'saved' && <SavedPanel />}
+          {panel === 'graphics' && <GraphicsPanel />}
+        </div>
+      )}
     </aside>
   );
 }
@@ -56,57 +64,50 @@ function PerformanceReadout() {
   return <p className="performance" ref={ref} data-testid="performance" />;
 }
 
-function ViewControls() {
-  const map = useUiStore((s) => s.map);
-  const showOrbits = useUiStore((s) => s.showOrbits);
-  const showPerformance = useUiStore((s) => s.showPerformance);
+function Message() {
   const message = useUiStore((s) => s.message);
-  const toggleMap = useUiStore((s) => s.toggleMap);
-  const toggleOrbits = useUiStore((s) => s.toggleOrbits);
   const setMessage = useUiStore((s) => s.setMessage);
+  useEffect(() => {
+    if (!message) return;
+    const timer = setTimeout(() => setMessage(''), MESSAGE_MS);
+    return () => clearTimeout(timer);
+  }, [message, setMessage]);
+  return <p className="message" role="status">{message}</p>;
+}
 
-  const copyLink = async () => {
-    const url = new URL(window.location.href);
-    url.hash = encodeView(currentView());
-    try {
-      await navigator.clipboard.writeText(url.href);
-      setMessage('Link to this view copied');
-    } catch {
-      // Clipboard access can be refused; the address bar is a fallback.
-      window.history.replaceState(null, '', url);
-      setMessage('Copy the link from the address bar');
-    }
-  };
-
+function MapNotice() {
+  const toggleMap = useUiStore((s) => s.toggleMap);
   return (
-    <footer>
-      {showPerformance && <PerformanceReadout />}
-      <p className="message" role="status">{message}</p>
-      <div className="buttons">
-        <button type="button" aria-pressed={map} onClick={toggleMap}>Map</button>
-        <button type="button" aria-pressed={showOrbits} onClick={toggleOrbits}>Orbits</button>
-        <button type="button" onClick={() => void copyLink()}>Copy link</button>
-      </div>
-      <p className={map ? 'scale-warning' : undefined}>
-        {map
-          ? 'Not to scale: distances compressed, bodies enlarged.'
-          : 'True scale.'}{' '}
-        Stars are decorative.
-      </p>
-    </footer>
+    <div className="map-notice">
+      <p>Map: not to scale</p>
+      <button type="button" onClick={toggleMap}>Leave the map</button>
+    </div>
   );
 }
 
+/** Only what the moment needs: tools for time, the map and the tour appear while in use. */
 export function Hud() {
+  const start = useUiStore((s) => s.screen === 'start');
+  const touring = useUiStore((s) => s.tour !== null);
+  const panel = useUiStore((s) => s.panel);
+  const live = useUiStore((s) => s.live);
+  const map = useUiStore((s) => s.map);
+  const showPerformance = useUiStore((s) => s.showPerformance);
+  if (start) return <StartScreen />;
   return (
     <div className="hud">
-      <header>
-        <h1>INFINITY</h1>
-        <Destinations />
-      </header>
+      <h1>INFINITY</h1>
       <SidePanel />
-      <TimeControls />
-      <ViewControls />
+      <Message />
+      <TourCaption />
+      {!touring && panel === null && <Guide />}
+      {!touring && <PlaceCard />}
+      <div className="tools">
+        {showPerformance && <PerformanceReadout />}
+        {map && <MapNotice />}
+        {!live && <TimeControls />}
+      </div>
+      {!touring && <Destinations />}
     </div>
   );
 }

@@ -1,5 +1,6 @@
-import { BODIES, type BodyId } from '../astronomy/bodies';
+import { BODIES, isBodyId, type BodyId } from '../astronomy/bodies';
 import { AU_KM } from '../coordinates/mapScale';
+import type { FocusId } from '../missions/craft';
 
 /*
  * Camera exposure. Real sunlight falls with the square of distance, by a factor of 6,000
@@ -24,9 +25,13 @@ const ADAPTATION_SECONDS = 0.45;
 /** Sunlight relative to 1 AU. */
 export const irradiance = (distanceKm: number): number => (AU_KM / distanceKm) ** 2;
 
-const meterFor = (id: BodyId): number => METERED_LEVEL / (BODIES[id].geometricAlbedo ?? 1);
+/** Near the albedo of the giant planets, so spacecraft and planet are both exposed well. */
+const CRAFT_ALBEDO = 0.5;
 
-export function exposureFor(id: BodyId, distanceFromSunKm: number): number {
+const meterFor = (id: FocusId): number =>
+  METERED_LEVEL / (isBodyId(id) ? (BODIES[id].geometricAlbedo ?? 1) : CRAFT_ALBEDO);
+
+export function exposureFor(id: FocusId, distanceFromSunKm: number): number {
   return id === 'sun' ? SUN_LEVEL / SUN_RADIANCE : meterFor(id) / irradiance(distanceFromSunKm);
 }
 
@@ -46,7 +51,15 @@ export function sunlightLevel(
   return physical + (meterFor(id) - physical) * mapBlend;
 }
 
+export const craftSunlight = (distanceFromSunKm: number, exposure: number): number =>
+  irradiance(distanceFromSunKm) * exposure;
+
 export function sunDiscLevel(exposure: number, mapBlend: number): number {
   const physical = Math.min(SUN_RADIANCE * exposure, SUN_DISPLAY_LIMIT);
   return physical + (MAP_SUN_LEVEL - physical) * mapBlend;
+}
+
+export function smoothstepBetween(low: number, high: number, value: number): number {
+  const t = Math.min(Math.max((value - low) / (high - low), 0), 1);
+  return t * t * (3 - 2 * t);
 }

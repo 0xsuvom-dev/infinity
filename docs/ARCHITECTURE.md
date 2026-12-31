@@ -5,16 +5,19 @@
 | Layer | Location | Notes |
 | --- | --- | --- |
 | Astronomical simulation | `src/engines/astronomy`, `time`, `universe` | Double precision, no React or three.js |
+| Missions | `src/engines/missions` | Trajectories, historical record, tour timing. No React or three.js |
 | Camera | `src/engines/camera` | Pure functions over a plain state object |
 | Coordinates | `src/engines/coordinates` | `Vec3`, render space, map scale |
 | Rendering | `src/engines/rendering` | React Three Fiber |
 | Interface | `src/components`, `src/app`, `src/stores` | React DOM and Zustand |
-| Data pipeline | `tools/astronomy`, `tools/validation`, `tools/textures` | Offline Python, standard library only; textures also need ffmpeg |
+| Data pipeline | `tools/astronomy`, `tools/validation`, `tools/textures`, `tools/solar`, `tools/missions` | Offline Python, standard library only; textures also need ffmpeg |
 | Near-field physics | Not built | Phase 3 (orbital) and Phase 4 (Rapier) |
 
 ## Startup
 
 `App` downloads the ephemeris, checks its length and SHA-256, and calls `startSimulation`. Components that read `simulation` mount only after that. A failed download or checksum shows an error with a reload button.
+
+The sunspot and flare record loads after that, into `simulation.solar`. Without it the Sun is drawn plain and its panel says so.
 
 ## Frame
 
@@ -26,7 +29,7 @@
 
 `Orbits` then updates its lines at priority 0, and React Three Fiber renders. The priority matters: child effects register before their parent's, so equal priorities would draw orbits one frame late.
 
-`simulation` is a mutable object outside React. The store holds only interface state. Components that show live values poll `simulation` at 10 Hz and write text directly to the DOM.
+`simulation` is a mutable object outside React. The store holds only interface state. `screen` is `start` or `explore`; a shared link skips the start screen. `live` is true while time follows the real clock, and the time controls show only when it is false. `panel` is null when the view is clear. Components that show live values poll `simulation` at 10 Hz and write text directly to the DOM.
 
 ## Physical and display state
 
@@ -47,7 +50,16 @@ The per-system frames in ENG-001 are not built. Double-precision km from the Sun
 
 `tools/astronomy/build_ephemeris.py` refits JPL DE440 as Chebyshev series over fixed-length segments, quantized to 32-bit integers. The manifest records layout, checksum, provenance and measured error. `Ephemeris.state(id, jdTdb)` returns position and velocity. Series are barycentric in the file because that needs fewer terms; the class converts to heliocentric.
 
-To add a body or spacecraft, add a series to the pipeline and an entry to `BODY_IDS`.
+To add a body, add a series to the pipeline and an entry to `BODY_IDS`.
+
+## Missions
+
+`tools/missions/build_missions.py` thins Horizons state vectors to the fewest rows that cubic Hermite interpolation can restore within tolerance. Each trajectory is a list of overlapping segments, relative to a planet near encounters and to the Sun between them, so flybys stay accurate against the planet that is drawn.
+
+- The file loads when the Missions tab or a link first needs it. `simulation.craft` is the physical state, undefined outside the mission.
+- `FocusId` is a body or the spacecraft. `stateOf(simulation, id)` returns either.
+- `simulation.chase` keeps a planet behind the spacecraft until the player turns the camera or goes elsewhere.
+- `tourRate` and `tourShot` are pure functions of simulated time, so the tour has no state besides the current shot. Any other navigation or time control ends it.
 
 ## Events
 

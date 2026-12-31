@@ -2,7 +2,7 @@
 """Fetch independent reference data for the tests. Standard library only.
 
 Run from the repository root: python3 tools/validation/fetch_fixtures.py
-Writes horizons.json, rotation.json and events.json to tests/fixtures.
+Writes horizons.json, rotation.json, voyager.json and events.json to tests/fixtures.
 """
 
 import datetime
@@ -24,6 +24,11 @@ EPOCHS = [2433282.8, 2436116.31, 2440423.345, 2444239.5, 2447763.87, 2451545.0,
 BODIES = {"mercury": 199, "venus": 299, "earth": 399, "moon": 301, "mars": 4,
           "jupiter": 5, "saturn": 6, "uranus": 7, "neptune": 8}
 OUTER = {"mars": 499, "jupiter": 599, "saturn": 699, "uranus": 799, "neptune": 899}
+# Voyager 2: cruise epochs, then hours before and after each closest approach.
+CRUISE = [2443400.37, 2443700.81, 2444300.19, 2445300.63, 2446900.27, 2449000.91, 2454000.33,
+          2461200.25, 2466000.77]
+FLYBYS = {"jupiter": (599, 2444064.4375), "saturn": (699, 2444842.6424), "uranus": (799, 2446455.2500),
+          "neptune": (899, 2447763.6646)}
 YEARS = [2005, 2026, 2027]
 MONTHS = "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split()
 
@@ -67,6 +72,25 @@ def states(command: int, center: str) -> list[dict]:
     return [{"jdTdb": epoch, "positionKm": [float(v) for v in row[2:5]],
              "velocityKmS": [float(v) for v in row[5:8]]}
             for epoch, row in zip(EPOCHS, rows, strict=True)]
+
+
+def voyager(center: str, epochs: list[float]) -> list[dict]:
+    rows = horizons(-32, CENTER=center, EPHEM_TYPE="VECTORS", TLIST=",".join(map(str, epochs)),
+                    TLIST_TYPE="JD", TIME_TYPE="TDB", REF_PLANE="ECLIPTIC", REF_SYSTEM="ICRF",
+                    VEC_TABLE="2", OUT_UNITS="KM-S")
+    return [{"jdTdb": epoch, "positionKm": [float(v) for v in row[2:5]],
+             "velocityKmS": [float(v) for v in row[5:8]]}
+            for epoch, row in zip(epochs, rows, strict=True)]
+
+
+def write_voyager(retrieved: str) -> None:
+    write("voyager", {
+        "source": "NASA/JPL Horizons, target -32, geometric states, ecliptic J2000, TDB, km and km/s",
+        "retrieved": retrieved,
+        "heliocentric": voyager("500@10", CRUISE),
+        "flybys": {name: voyager(f"500@{code}", [round(jd + h / 24, 6) for h in (-31.3, -7.7, -0.9, 0.4, 5.3, 47.1)])
+                   for name, (code, jd) in FLYBYS.items()},
+    })
 
 
 def sub_solar_points() -> dict:
@@ -149,6 +173,7 @@ def main() -> None:
         "retrieved": retrieved,
         "subSolar": sub_solar_points(),
     })
+    write_voyager(retrieved)
     solar = eclipses("SEcat5/SE2001-2100.html", 5)
     lunar = eclipses("LEcat5/LE2001-2100.html", 5)
     if len(solar) < 100 or len(lunar) < 100:

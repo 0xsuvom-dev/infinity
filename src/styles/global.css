@@ -66,26 +66,15 @@ button:disabled { color: var(--text-muted); opacity: 0.5; cursor: default; }
   top: 0;
   translate: 0 -50%;
   padding: 0.35rem;
+  white-space: nowrap;
   font-size: 0.875rem;
   text-shadow: 0 0 4px var(--ink), 0 0 2px var(--ink);
   pointer-events: auto;
 }
+.name-left .label-name { left: auto; right: calc(var(--body-radius, 6px) + 8px); }
 .label:hover::before { opacity: 1; }
 
-/* HUD: text sits directly on space, so the scene stays dominant. */
-.hud {
-  position: absolute;
-  inset: 0;
-  padding: var(--edge);
-  display: grid;
-  grid-template: 'header side' minmax(0, 1fr) 'time footer' auto / 1fr auto;
-  gap: 1rem;
-  pointer-events: none;
-}
-.hud :is(button, input, select, label, .side-content) { pointer-events: auto; }
-.hud header { grid-area: header; justify-self: start; }
-
-h1 { font-size: 1.125rem; font-weight: 600; letter-spacing: 0.32em; }
+h1 { font-size: 1.125rem; font-weight: 600; letter-spacing: 0.32em; width: fit-content; }
 h2 { font-size: 1.75rem; font-weight: 500; line-height: 1.15; }
 
 input:not([type='checkbox']) {
@@ -99,37 +88,7 @@ input:not([type='checkbox']) {
 input::placeholder { color: var(--text-muted); opacity: 1; }
 input[type='checkbox'] { accent-color: var(--cyan); }
 
-.destinations { margin-top: 1.25rem; }
-.destinations input { width: 10rem; }
-.destinations ul { list-style: none; margin: 0.6rem 0 0 -0.6rem; padding: 0; }
-.destinations li button {
-  padding: 0.25rem 0.6rem;
-  color: var(--text-muted);
-  border-left: 2px solid transparent;
-}
-.destinations li button:hover { color: var(--text); }
-.destinations li button[aria-current] { color: var(--text); border-left-color: var(--cyan); }
-.destinations p { margin-top: 0.6rem; color: var(--text-muted); }
-
-.side {
-  grid-area: side;
-  justify-self: end;
-  display: flex;
-  flex-direction: column;
-  width: 21.5rem;
-  min-height: 0;
-}
-.tabs { display: flex; gap: 1.25rem; margin: 0 0 0.9rem 0.75rem; }
-.tabs button {
-  padding: 0.2rem 0;
-  color: var(--text-muted);
-  border-bottom: 2px solid transparent;
-}
-.tabs button:hover { color: var(--text); }
-.tabs button[aria-pressed='true'] { color: var(--text); border-bottom-color: var(--cyan); }
-/* A dark backing keeps orbit lines and stars from striking through text. */
-.side-content, .destinations ul { background: rgb(5 6 7 / 0.78); border-radius: 4px; }
-.side-content { min-height: 0; margin-right: -0.75rem; padding: 0 0.75rem; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
+.side-content { min-height: 0; padding: 0.75rem; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
 .side-content p { color: var(--text-muted); }
 .side-content dl { margin-top: 0.9rem; font-size: 0.9375rem; }
 .side-content dl > div {
@@ -163,33 +122,23 @@ dd, .utc, .performance, small { font-variant-numeric: tabular-nums; }
 .save-form input { flex: 1; min-width: 0; }
 .side-content .note { margin-top: 0.75rem; font-size: 0.8125rem; }
 
-.time { grid-area: time; align-self: end; justify-self: start; }
 .utc { font-size: 1.25rem; }
 .buttons, .date-form { display: flex; gap: 0.4rem; margin: 0.5rem 0; }
 .date-form { align-items: end; }
 .date-form label { display: grid; gap: 0.25rem; font-size: 0.875rem; color: var(--text-muted); }
-:is(.buttons, .date-form, .save-form, .year, .notice) button {
+:is(.buttons, .date-form, .save-form, .year, .notice, .guide, .tour, .map-notice) button {
   padding: 0.35rem 0.75rem;
   background: rgb(5 6 7 / 0.7);
   border: 1px solid var(--line);
   border-radius: 4px;
 }
-:is(.buttons, .date-form, .save-form, .year, .notice) button:hover:enabled { border-color: var(--cyan); }
+:is(.buttons, .date-form, .save-form, .year, .notice, .guide, .tour, .map-notice) button:hover:enabled { border-color: var(--cyan); }
 .buttons button[aria-pressed='true'] { border-color: var(--cyan); }
 .buttons .pause { min-width: 5.5rem; }
+.buttons button { white-space: nowrap; }
+.buttons .primary { padding: 0.55rem 1rem; color: var(--ink); background: var(--cyan); border-color: var(--cyan); }
 .rate { color: var(--amber); font-size: 0.9375rem; }
 
-footer {
-  grid-area: footer;
-  align-self: end;
-  justify-self: end;
-  text-align: right;
-  font-size: 0.8125rem;
-  color: var(--text-muted);
-}
-footer .buttons { justify-content: flex-end; font-size: 1rem; color: var(--text); }
-.message { color: var(--text); font-size: 0.9375rem; }
-.scale-warning { color: var(--amber); }
 .performance { color: var(--text); white-space: pre-wrap; margin-bottom: 0.4rem; }
 
 .loading { height: 100%; display: grid; place-items: center; color: var(--text-muted); }
@@ -227,11 +176,121 @@ select {
   border-radius: 4px;
 }
 
-/* Text that has no panel of its own still has to be readable over a sunlit planet. */
-h1, .tabs, .hud footer, .time {
-  background: rgb(5 6 7 / 0.62);
-  border-radius: 4px;
-  box-shadow: 0 0 0 0.5rem rgb(5 6 7 / 0.62);
+.side a { color: var(--cyan); }
+
+/* Start screen */
+.start {
+  position: absolute;
+  left: clamp(1.5rem, 8vw, 8rem);
+  top: 50%;
+  translate: 0 -50%;
+  width: min(26rem, calc(100vw - 3rem));
+  pointer-events: none;
 }
-.tabs { align-self: flex-start; }
-h1 { width: fit-content; }
+.start h1 { font-size: clamp(2.5rem, 5vw, 4rem); line-height: 1.1; letter-spacing: 0.18em; }
+.start p { margin-top: 0.75rem; font-size: 1.25rem; }
+.start [role='alert'] { font-size: 1rem; color: var(--amber); }
+.choices { display: grid; gap: 0.75rem; margin-top: 2.5rem; }
+.choices button {
+  display: grid;
+  padding: 0.9rem 1.25rem;
+  text-align: left;
+  pointer-events: auto;
+  background: rgb(5 6 7 / 0.7);
+  border: 1px solid var(--text-muted);
+  border-radius: 6px;
+}
+.choices span { font-size: 1.25rem; font-weight: 500; }
+.choices small { font-size: 0.9375rem; }
+.choices button:hover:enabled { border-color: var(--cyan); }
+.choices .primary { color: var(--ink); background: var(--cyan); border-color: var(--cyan); }
+.choices .primary:hover:enabled { background: #a5e5f2; }
+.choices .primary:disabled { opacity: 0.75; }
+
+/* Exploring: the middle of the screen stays clear. */
+.hud {
+  position: absolute;
+  inset: 0;
+  padding: var(--edge);
+  display: grid;
+  grid-template:
+    'title message side' auto
+    'card guide side' minmax(0, 1fr)
+    'card guide tools' auto
+    'places places places' auto / minmax(0, 21rem) minmax(0, 1fr) 21.5rem;
+  gap: 0.75rem 1rem;
+  pointer-events: none;
+}
+.hud :is(button, input, select, label, a, summary, .side-content) { pointer-events: auto; }
+.hud > h1 { grid-area: title; }
+
+.side { grid-area: side; display: flex; flex-direction: column; min-height: 0; }
+.side > .buttons { justify-content: flex-end; margin: 0 0 0.5rem; }
+.side > .buttons button { padding: 0.5rem 1.1rem; font-size: 1.0625rem; }
+
+/* Text over a sunlit planet needs a dark backing. */
+.side-content, .card, .guide, .tour, .time, .map-notice, .destinations ul, .performance, .message:not(:empty) {
+  background: rgb(5 6 7 / 0.78);
+  border-radius: 6px;
+}
+.card, .time, .map-notice { padding: 0.9rem 1.1rem; }
+
+.card { grid-area: card; align-self: end; }
+.card p { margin-top: 0.35rem; font-size: 1.0625rem; }
+.card .buttons { flex-wrap: wrap; margin: 0.8rem 0 0; }
+
+.guide, .tour {
+  grid-area: guide;
+  align-self: end;
+  justify-self: center;
+  max-width: 34rem;
+  padding: 0.9rem 1.25rem;
+  text-align: center;
+}
+.guide p { font-size: 1.375rem; }
+.guide small { font-size: 1rem; color: var(--text-muted); }
+.guide button, .tour button { margin-top: 0.7rem; }
+.guide { border: 1px solid var(--cyan); background: rgb(5 6 7 / 0.92); }
+.caption { font-size: 1.125rem; }
+.tour:has(.caption:empty) { display: none; }
+@media (prefers-reduced-motion: no-preference) {
+  .guide > div { animation: appear 0.4s ease-out; }
+  @keyframes appear { from { opacity: 0; translate: 0 0.5rem; } }
+}
+
+.message { grid-area: message; justify-self: center; }
+.message:not(:empty) { padding: 0.5rem 1rem; }
+
+.tools { grid-area: tools; display: grid; gap: 0.5rem; align-self: end; }
+.map-notice { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; color: var(--amber); }
+.map-notice button { color: var(--text); }
+.time .buttons { flex-wrap: wrap; }
+.performance { padding: 0.5rem 0.75rem; margin: 0; font-size: 0.8125rem; }
+
+.destinations { grid-area: places; justify-self: center; max-width: 100%; }
+.destinations ul { display: flex; flex-wrap: wrap; justify-content: center; list-style: none; margin: 0; padding: 0.3rem; }
+.destinations button {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.6rem 0.8rem;
+  border-radius: 4px;
+}
+.destinations button:hover { background: var(--line); }
+.destinations button[aria-current] { color: var(--ink); background: var(--cyan); }
+.dot { width: 0.65rem; height: 0.65rem; border-radius: 50%; }
+
+.finder input { width: 100%; }
+.finder p { margin-top: 0.5rem; }
+.menu { list-style: none; margin: 0.6rem 0 0; padding: 0; }
+.menu button { display: grid; width: 100%; padding: 0.55rem 0.6rem; text-align: left; border-radius: 4px; }
+.menu button:hover { background: var(--line); }
+.menu span { font-size: 1.125rem; }
+.menu small { font-size: 0.875rem; color: var(--text-muted); }
+.menu button[aria-pressed='true'] span::after { content: 'On'; margin-left: 0.6rem; font-size: 0.875rem; color: var(--cyan); }
+.minor { padding-top: 0.6rem; border-top: 1px solid var(--line); }
+.minor button { padding-block: 0.35rem; color: var(--text-muted); }
+
+details { margin: 1rem 0 0.25rem; }
+summary { cursor: pointer; color: var(--cyan); }
+.sources { margin: 0.75rem 0 0; padding: 0; list-style: none; font-size: 0.875rem; }

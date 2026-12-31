@@ -20,6 +20,16 @@ Covers techniques in use. Add an entry when a technique is implemented (PRD sect
 - **Method:** `exposure.ts` multiplies light before it reaches a half-float buffer, and three.js tone-maps the whole frame once. Exposure changes evenly in stops over about half a second.
 - **Limits:** the Sun is capped at 40 times white. The map lights every body equally.
 
+## The Sun
+
+- **Purpose:** a blazing Sun whose spots and flares are the real ones for the date.
+- **Principle:** spot places and areas, limb darkening, and flare times, places and classes come from records. Colour, cell size, prominences and corona are illustrative, as through a solar filter. The real disc is white and almost smooth, and the corona is a million times fainter.
+- **Method:** `sunspots.ts` writes groups into a small float texture. `sunMaterial.ts` loops over groups and then only over the spots of a group that is near the pixel, so edges stay sharp at any zoom. The corona is computed from how close each view ray passes to the Sun. `flareLoops.ts` adds arches above a flare.
+- **Rule:** the texture never gets darker than orange, so nothing but a recorded spot looks like one.
+- **Away from the Sun:** the filter look fades out when the camera is exposed for a planet, which leaves the white disc and its spots.
+- **Safety:** flares are not drawn faster than 1 hour per second, where they would flash. Reduced motion stops the surface animation.
+- **Limits:** the shape of single spots is a typical layout. The far side shows no activity, because it was not observed.
+
 ## Glare
 
 - **Purpose:** show light that is too bright for a display.
@@ -50,5 +60,12 @@ Covers techniques in use. Add an entry when a technique is implemented (PRD sect
 
 ## Logarithmic depth
 
-- **Purpose:** one depth buffer from 1 km to 10^11 km.
+- **Purpose:** one depth buffer from 1 m to 10^11 km.
 - **Limits:** disables early depth rejection. Custom shaders must keep three.js's log-depth chunks.
+
+## Voyager 2
+
+- **Purpose:** fly beside the real spacecraft at true scale.
+- **Method:** `spacecraft.ts` builds the model from published dimensions, in metres. `MissionPath.tsx` draws the path around the Sun, and around the planet during an encounter; the part ahead is dimmer.
+- **Principle:** the camera meters for the spacecraft as for a planet, so both are exposed alike.
+- **Limits:** no self-shadowing, shadows from planets or reflections. The path is hidden within 1,000 km of the spacecraft.

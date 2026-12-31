@@ -4,7 +4,7 @@ const BODIES = ['Sun', 'Mercury', 'Venus', 'Earth', 'Moon', 'Mars', 'Jupiter', '
 
 const readUtc = async (page: Page): Promise<number> => {
   const text = (await page.getByTestId('utc').textContent()) ?? '';
-  return Date.parse(text.replace(' UTC', 'Z').replace(' ', 'T'));
+  return Date.parse(text.replace(',', ''));
 };
 const destination = (page: Page, name: string) =>
   page.getByRole('navigation').getByRole('button', { name, exact: true });
@@ -26,6 +26,24 @@ const centerPixel = async (page: Page): Promise<number[]> => {
   }, png);
 };
 
+/** Skips the start screen and the first-minute guide. */
+const explore = async (page: Page, path = '/') => {
+  await page.addInitScript(() => window.localStorage.setItem('infinity.guide', 'done'));
+  await page.goto(path);
+  if (path === '/') await page.getByRole('button', { name: 'Explore freely' }).click();
+  await expect(destination(page, 'Earth')).toBeVisible();
+};
+const openMenu = async (page: Page, item: string) => {
+  await page.getByRole('button', { name: 'Menu', exact: true }).click();
+  await page.getByRole('region', { name: 'Menu' }).getByRole('button', { name: item }).click();
+};
+const pickDate = async (page: Page, value: string) => {
+  await page.getByRole('button', { name: 'Pick a date' }).click();
+  await page.getByLabel('Date and time (UTC)').fill(value);
+  await page.getByRole('button', { name: 'Go', exact: true }).click();
+};
+const moreFacts = (page: Page) => page.getByRole('button', { name: 'More facts' }).click();
+
 let errors: string[];
 
 test.beforeEach(async ({ page }) => {
@@ -36,16 +54,40 @@ test.beforeEach(async ({ page }) => {
   });
 });
 
+test('works without the sunspot and flare record', async ({ page }) => {
+  await page.route('**/data/solar/**', (route) => route.abort());
+  await explore(page);
+  await destination(page, 'Sun').click();
+  await moreFacts(page);
+  await expect(page.getByText('records could not be loaded')).toBeVisible();
+  await expect(page.locator('canvas')).toBeVisible();
+});
+
 test.describe('explorer', () => {
   test.beforeEach(async ({ page }) => {
-    await page.goto('/');
+    await explore(page);
     await expect(page.locator('canvas')).toBeVisible();
-    // A running clock means effects have run, so keyboard shortcuts work.
-    await expect(page.getByTestId('utc')).toContainText('UTC');
   });
 
   test.afterEach(() => {
     expect(errors).toEqual([]);
+  });
+
+  test('plays a recorded solar flare', async ({ page }) => {
+    await openMenu(page, 'Time travel');
+    await destination(page, 'Sun').click();
+    await moreFacts(page);
+    const next = page.getByRole('button', { name: 'Next big flare' });
+    const previous = page.getByRole('button', { name: 'Previous big flare' });
+    await expect(next).toBeVisible();
+    await pickDate(page, '2003-11-04T00:00');
+    await expect(page.getByText('No strong flare now')).toBeVisible();
+    await next.click();
+    await expect(page.getByText('X28.0, peak 19:50 UTC')).toBeVisible();
+    await expect.poll(() => readUtc(page)).toBeGreaterThanOrEqual(Date.parse('2003-11-04T19:29:00Z'));
+    await previous.click();
+    await expect.poll(() => readUtc(page)).toBeLessThan(Date.parse('2003-11-04T00:00:00Z'));
+    await expect(page.getByText(/^X\d.*peak/)).toBeVisible();
   });
 
   test('visits every body', async ({ page }, info) => {
@@ -61,17 +103,19 @@ test.describe('explorer', () => {
   test('finds a body by typing', async ({ page }) => {
     await page.keyboard.press('/');
     await page.keyboard.type('nept');
-    await expect(page.getByRole('navigation').getByRole('listitem')).toHaveCount(1);
+    await expect(page.getByRole('search').getByRole('listitem')).toHaveCount(1);
     await page.keyboard.press('Enter');
     await expect(page.getByRole('heading', { name: 'Neptune' })).toBeVisible();
     // Letters typed in the finder must not trigger shortcuts.
-    await expect(page.getByRole('button', { name: 'Pause' })).toBeVisible();
+    await expect(page.getByTestId('utc')).toBeHidden();
     await page.keyboard.press('/');
     await page.keyboard.type('xyz');
     await expect(page.getByText('No match')).toBeVisible();
   });
 
   test('pauses, accelerates and returns to now', async ({ page }) => {
+    await expect(page.getByTestId('utc')).toBeHidden();
+    await openMenu(page, 'Time travel');
     await page.getByRole('button', { name: 'Pause' }).click();
     await page.waitForTimeout(200);
     const pausedAt = await readUtc(page);
@@ -80,50 +124,50 @@ test.describe('explorer', () => {
 
     await page.getByRole('button', { name: 'Resume' }).click();
     for (let i = 0; i < 3; i++) await page.getByRole('button', { name: 'Faster' }).click();
-    await expect(page.getByText('1 day/s')).toBeVisible();
+    await expect(page.getByText('1 day every second')).toBeVisible();
     await page.waitForTimeout(1500);
     expect((await readUtc(page)) - pausedAt).toBeGreaterThan(86_400_000 / 2);
 
-    await page.getByRole('button', { name: 'Now' }).click();
+    await page.getByRole('button', { name: 'Back to now' }).click();
+    await expect(page.getByTestId('utc')).toBeHidden();
+    await openMenu(page, 'Time travel');
     await expect.poll(async () => Math.abs((await readUtc(page)) - Date.now())).toBeLessThan(3000);
   });
 
   test('sets a date and stops at the end of coverage', async ({ page }) => {
-    await page.getByRole('button', { name: 'Set date' }).click();
-    await page.getByLabel('Date and time (UTC)').fill('2049-12-31T23:59');
-    await page.getByRole('button', { name: 'Go', exact: true }).click();
-    await expect(page.getByTestId('utc')).toHaveText('2049-12-31 23:59:00 UTC');
+    await openMenu(page, 'Time travel');
+    await pickDate(page, '2049-12-31T23:59');
+    await expect(page.getByTestId('utc')).toHaveText('31 Dec 2049, 23:59:00 UTC');
     await page.getByRole('button', { name: 'Resume' }).click();
     for (let i = 0; i < 3; i++) await page.getByRole('button', { name: 'Faster' }).click();
-    await expect(page.getByText('only supported from 1950 to 2050')).toBeVisible();
-    await expect(page.getByTestId('utc')).toHaveText('2050-01-01 00:00:00 UTC');
+    await expect(page.getByText('only covers 1950 to 2050')).toBeVisible();
+    await expect(page.getByTestId('utc')).toHaveText('1 Jan 2050, 00:00:00 UTC');
   });
 
   test('switches to the map and back', async ({ page }, info) => {
     await destination(page, 'Mars').click();
-    await page.getByRole('button', { name: 'Map', exact: true }).click();
-    await expect(page.getByText('Not to scale')).toBeVisible();
+    await openMenu(page, 'Map');
+    await expect(page.getByText('not to scale')).toBeVisible();
     await page.waitForTimeout(2800);
     await page.screenshot({ path: info.outputPath('map.png') });
     await destination(page, 'Earth').click();
     await page.waitForTimeout(2300);
     await page.screenshot({ path: info.outputPath('map-earth.png') });
-    await page.getByRole('button', { name: 'Map', exact: true }).click();
-    await expect(page.getByText('True scale')).toBeVisible();
+    await page.getByRole('button', { name: 'Leave the map' }).click();
+    await expect(page.getByText('not to scale')).toBeHidden();
   });
 
   test('goes to eclipses from the calendar', async ({ page }, info) => {
-    await page.getByRole('button', { name: 'Set date' }).click();
-    await page.getByLabel('Date and time (UTC)').fill('2026-06-01T00:00');
-    await page.getByRole('button', { name: 'Go', exact: true }).click();
-    await page.getByRole('button', { name: 'Events' }).click();
+    await openMenu(page, 'Time travel');
+    await pickDate(page, '2026-06-01T00:00');
+    await openMenu(page, 'Eclipses and events');
     await page.screenshot({ path: info.outputPath('events.png') });
     await page.getByRole('button', { name: /Total solar eclipse/ }).click();
-    await expect(page.getByTestId('utc')).toContainText('2026-08-12 17:4');
+    await expect(page.getByTestId('utc')).toContainText('12 Aug 2026, 17:4');
     await page.waitForTimeout(2300);
     await page.screenshot({ path: info.outputPath('solar-eclipse.png') });
     await page.getByRole('button', { name: /Partial lunar eclipse/ }).click();
-    await expect(page.getByTestId('utc')).toContainText('2026-08-28 04:1');
+    await expect(page.getByTestId('utc')).toContainText('28 Aug 2026, 04:1');
     await page.waitForTimeout(2300);
     await page.screenshot({ path: info.outputPath('lunar-eclipse.png') });
     const [red = 0, , blue = 0] = await centerPixel(page);
@@ -134,12 +178,12 @@ test.describe('explorer', () => {
 
   test('saves, reopens and deletes a view', async ({ page }) => {
     await destination(page, 'Jupiter').click();
-    await page.getByRole('button', { name: 'Saved' }).click();
+    await openMenu(page, 'Saved views');
     await page.getByLabel('Name for the current view').fill('Giant');
     await page.getByRole('button', { name: 'Save', exact: true }).click();
     await page.reload();
-    await expect(page.getByRole('heading', { name: 'Earth' })).toBeVisible();
-    await page.getByRole('button', { name: 'Saved' }).click();
+    await page.getByRole('button', { name: 'Explore freely' }).click();
+    await openMenu(page, 'Saved views');
     await page.getByRole('button', { name: /^Giant/ }).click();
     await expect(destination(page, 'Jupiter')).toHaveAttribute('aria-current', 'location');
     await page.getByRole('button', { name: 'Delete Giant' }).click();
@@ -147,6 +191,7 @@ test.describe('explorer', () => {
   });
 
   test('orbits by dragging and zooms with wheel and keyboard', async ({ page }, info) => {
+    await moreFacts(page);
     const altitude = page.locator('dd').first();
     const start = await altitude.textContent();
     await page.mouse.move(720, 450);
@@ -167,7 +212,7 @@ test.describe('explorer', () => {
     const readout = page.getByTestId('performance');
     await page.keyboard.press('p');
     for (const view of ['Earth', 'Map']) {
-      if (view === 'Map') await page.getByRole('button', { name: 'Map', exact: true }).click();
+      if (view === 'Map') await openMenu(page, 'Map');
       await page.waitForTimeout(8000);
       console.log(`Performance, ${view}: ${await readout.textContent()}`);
     }
@@ -176,8 +221,8 @@ test.describe('explorer', () => {
 });
 
 test('changes and keeps graphics settings', async ({ page }) => {
-  await page.goto('/');
-  await page.getByRole('button', { name: 'Graphics' }).click();
+  await explore(page);
+  await openMenu(page, 'Picture quality');
   const canvasWidth = () => page.locator('canvas').evaluate((c: HTMLCanvasElement) => c.width);
   await expect(page.getByRole('button', { name: 'High', exact: true })).toHaveAttribute('aria-pressed', 'true');
   await expect.poll(canvasWidth).toBe(2880);
@@ -186,7 +231,8 @@ test('changes and keeps graphics settings', async ({ page }) => {
   await page.getByLabel('Atmosphere').selectOption('Off');
   await expect(page.getByText('Custom settings')).toBeVisible();
   await page.reload();
-  await page.getByRole('button', { name: 'Graphics' }).click();
+  await page.getByRole('button', { name: 'Explore freely' }).click();
+  await openMenu(page, 'Picture quality');
   await expect(page.getByLabel('Atmosphere')).toHaveValue('0');
   await expect(page.getByLabel('Resolution limit')).toHaveValue('1');
   expect(errors).toEqual([]);
@@ -194,7 +240,7 @@ test('changes and keeps graphics settings', async ({ page }) => {
 
 test('says when a map cannot be loaded', async ({ page }) => {
   await page.route('**/mars-*.jpg', (route) => route.abort());
-  await page.goto('/');
+  await explore(page);
   await destination(page, 'Mars').click();
   await expect(page.getByText('The map of Mars could not be loaded')).toBeVisible();
 });
@@ -202,10 +248,11 @@ test('says when a map cannot be loaded', async ({ page }) => {
 test('copies a link that reproduces the view', async ({ page, context, browserName }) => {
   test.skip(browserName !== 'chromium', 'Only Chromium lets a test read the clipboard');
   await context.grantPermissions(['clipboard-read', 'clipboard-write']);
-  await page.goto('/');
+  await explore(page);
   await destination(page, 'Saturn').click();
+  await openMenu(page, 'Time travel');
   await page.getByRole('button', { name: 'Pause' }).click();
-  await page.getByRole('button', { name: 'Copy link' }).click();
+  await openMenu(page, 'Copy a link');
   await expect(page.getByText('Link to this view copied')).toBeVisible();
   const utc = await page.getByTestId('utc').textContent();
   const link = await page.evaluate(() => navigator.clipboard.readText());
@@ -232,4 +279,94 @@ test('explains missing or damaged position data', async ({ page }) => {
   await page.route('**/*.bin', (route) => route.fulfill({ body: Buffer.alloc(1_144_932) }));
   await page.getByRole('button', { name: 'Reload' }).click();
   await expect(page.getByRole('alert')).toContainText('could not be loaded');
+});
+
+test('flies with Voyager 2', async ({ page }, info) => {
+  await explore(page);
+  await openMenu(page, 'Voyager 2');
+  const panel = page.getByRole('region', { name: 'Missions' });
+  await panel.getByRole('button', { name: /^Jupiter/ }).click();
+  await expect(page.getByTestId('utc')).toHaveText('9 Jul 1979, 20:29:00 UTC');
+  await page.waitForTimeout(2500);
+  await page.screenshot({ path: info.outputPath('voyager-jupiter.png') });
+
+  await panel.getByRole('button', { name: 'Play the 5-minute tour' }).click();
+  await expect(page.locator('.caption')).toContainText('Launch');
+  const [start, later] = [Date.UTC(1977, 7, 20, 15, 43), Date.UTC(1978, 0, 1)];
+  await expect.poll(async () => {
+    const now = await readUtc(page);
+    return now > start && now < later;
+  }).toBe(true);
+  await expect(panel).toBeHidden();
+  await page.getByRole('button', { name: 'Stop the tour' }).click();
+  await expect(page.locator('.caption')).toBeHidden();
+
+  await openMenu(page, 'Voyager 2');
+  await panel.getByRole('button', { name: 'Close up' }).click();
+  await panel.getByText('Details and sources').click();
+  await expect(panel.getByRole('link', { name: /^Source for/ })).toHaveCount(7);
+  await page.getByRole('button', { name: 'Close', exact: true }).click();
+  await moreFacts(page);
+  await page.getByText('Details', { exact: true }).click();
+  await expect(page.getByRole('region', { name: 'Voyager 2 information' })).toContainText('721.9 kg');
+  expect(errors).toEqual([]);
+});
+
+test('opens a link to Voyager 2 and leaves it before launch', async ({ page }) => {
+  await page.goto('/#v=1&data=x&body=voyager-2&t=1989-08-25T02:00:00.000Z&yaw=1&pitch=0.2&km=0.02&scale=true');
+  await expect(page.getByRole('heading', { name: 'Voyager 2' })).toBeVisible();
+  await expect(page.getByTestId('utc')).toHaveText('25 Aug 1989, 02:00:00 UTC');
+  await pickDate(page, '1970-01-01T00:00');
+  await expect(page.getByText('launched on 20 August 1977')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Earth' })).toBeVisible();
+});
+
+test('says when the Voyager 2 path cannot be loaded', async ({ page }) => {
+  await page.route('**/data/missions/**', (route) => route.abort());
+  await explore(page);
+  await openMenu(page, 'Voyager 2');
+  await expect(page.getByText('The path could not be loaded.')).toBeVisible();
+  await page.unroute('**/data/missions/**');
+  await page.getByRole('button', { name: 'Try again' }).click();
+  await expect(page.getByRole('button', { name: 'Play the 5-minute tour' })).toBeVisible();
+});
+
+test('starts with two choices and guides the first minute', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.getByRole('button', { name: 'Fly with Voyager 2' })).toBeVisible();
+  await expect(page.getByRole('navigation')).toBeHidden();
+  await page.getByRole('button', { name: 'Explore freely' }).click();
+  const guide = page.getByRole('region', { name: 'Guide' });
+  await expect(guide).toContainText('Drag to look around');
+  // Doing something else does not skip ahead.
+  await page.mouse.move(720, 400);
+  await page.mouse.wheel(0, 200);
+  await expect(guide).toContainText('Drag to look around');
+  await page.mouse.down();
+  await page.mouse.move(860, 420, { steps: 6 });
+  await page.mouse.up();
+  await expect(guide).toContainText('Scroll to zoom');
+  await page.mouse.wheel(0, 200);
+  await expect(guide).toContainText('Pick a planet');
+  await destination(page, 'Saturn').click();
+  await guide.getByRole('button', { name: 'Got it' }).click();
+  await expect(guide).toBeHidden();
+
+  await openMenu(page, 'Start screen');
+  await page.getByRole('button', { name: 'Explore freely' }).click();
+  await expect(guide).toBeHidden();
+  await openMenu(page, 'How to move');
+  await expect(guide).toContainText('Drag to look around');
+  expect(errors).toEqual([]);
+});
+
+test('starts the tour from the start screen, or says why not', async ({ page }) => {
+  await page.route('**/data/missions/**', (route) => route.abort());
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Fly with Voyager 2' }).click();
+  await expect(page.getByRole('alert')).toContainText('could not be loaded');
+  await page.unroute('**/data/missions/**');
+  await page.getByRole('button', { name: 'Fly with Voyager 2' }).click();
+  await expect(page.locator('.caption')).toContainText('Launch');
+  await expect(page.getByRole('navigation')).toBeHidden();
 });

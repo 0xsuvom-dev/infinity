@@ -1,21 +1,21 @@
-import type { BodyId, BodyRecord } from '../astronomy/bodies';
 import { add, scale, subtract, ZERO, type Vec3 } from '../coordinates/vec3';
+import type { FocusId } from '../missions/craft';
 
-export const MAX_DISTANCE_KM = 2e10;
+export const MAX_DISTANCE_KM = 6e10;
 const MIN_DISTANCE_RADII = 1.3;
 export const ARRIVAL_DISTANCE_RADII = 4.5;
 const MAX_PITCH = Math.PI / 2 - 0.01;
 const DAMPING_PER_SECOND = 7;
 const TRAVEL_SECONDS = 1.6;
 
-type Positions = BodyRecord<Vec3>;
+type Positions = Readonly<Record<FocusId, Vec3>>;
 
 /**
  * Orbit camera around a body. Distances are km; angles are radians in the ecliptic frame.
  * Positions and radii passed in are display values, which differ from physical ones on the map.
  */
 export interface OrbitCamera {
-  focus: BodyId;
+  focus: FocusId;
   yaw: number;
   pitch: number;
   distanceKm: number;
@@ -29,7 +29,7 @@ export interface OrbitCamera {
 }
 
 export interface CameraGoal {
-  focus: BodyId;
+  focus: FocusId;
   distanceKm: number;
   yaw?: number;
   pitch?: number;
