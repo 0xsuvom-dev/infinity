@@ -68,6 +68,9 @@ export function createFlightSound(muted: boolean): FlightSound {
         case 'gate':
           tone(784, 0, 0.35, 0.35, 'triangle');
           return tone(1175, 0.07, 0.5, 0.35, 'triangle');
+        case 'hit':
+          burst(0.6, 1.2);
+          return tone(210, 0, 0.45, 0.5, 'square', 70);
         case 'near': return burst(0.35, 0.8);
         case 'won':
           [523, 659, 784, 1047].forEach((note, i) => tone(note, i * 0.11, 1.1, 0.3, 'triangle'));

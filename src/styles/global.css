@@ -469,3 +469,43 @@ p.praise { color: var(--cyan); }
   .count-in { font-size: 4rem; }
   .touch-boost { bottom: var(--edge); }
 }
+
+/* Ship and upgrades */
+.mission-picker > ol > li { display: flex; gap: 0.4rem; }
+.mission-picker li button:disabled { opacity: 0.55; }
+.mission-picker li button:disabled:hover { border-color: var(--line); background: none; }
+.mission-picker li .hard { display: grid; grid-template-columns: auto; justify-items: center; width: auto; gap: 0; padding: 0.4rem 0.7rem; border-color: var(--amber); }
+.mission-picker li .hard span { font-size: 1rem; }
+.ship-button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  margin-top: 0.9rem;
+  padding: 0.7rem 0.9rem;
+  text-align: left;
+  font-size: 1.125rem;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+}
+.ship-button small { display: block; font-size: 0.875rem; color: var(--text-muted); }
+.ship-button:hover { border-color: var(--cyan); }
+.ship-button[data-ready='true'], .flight-card .buttons .offer { border-color: var(--amber); color: var(--amber); }
+.points { color: var(--amber); font-size: 1.125rem; font-variant-numeric: tabular-nums; }
+.opened { margin: 0.6rem 0 0; padding: 0; list-style: none; }
+.opened li { color: var(--cyan); font-size: 1.125rem; }
+.opened li::before { content: 'New '; font-weight: 600; }
+.hangar ul { list-style: none; margin: 1rem 0; padding: 0; }
+.hangar li { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 0.6rem 0; border-top: 1px solid var(--line); }
+.hangar li button { display: block; width: 5rem; text-align: center; font-variant-numeric: tabular-nums; }
+.hangar li button:enabled { color: var(--ink); background: var(--amber); border-color: var(--amber); }
+.hangar li button:enabled:hover { background: #ffd08a; }
+.full { width: 5rem; text-align: center; color: var(--text-muted); }
+.level { display: inline-flex; gap: 0.25rem; margin-left: 0.7rem; }
+.level i { width: 1.4rem; height: 0.5rem; background: var(--line); border-radius: 2px; }
+.level i[data-on='true'] { background: var(--cyan); }
+.paints { display: flex; flex-wrap: wrap; gap: 0.4rem; margin: 0.5rem 0 1rem; }
+.paints button { display: flex; align-items: center; gap: 0.5rem; padding: 0.4rem 0.7rem; border: 1px solid var(--line); border-radius: 4px; }
+.paints button:hover:enabled, .paints button[aria-pressed='true'] { border-color: var(--cyan); }
+.paints i { width: 1.2rem; height: 1.2rem; border-radius: 50%; }
+.gauge > i { font-style: normal; letter-spacing: 0.2em; color: var(--cyan); }

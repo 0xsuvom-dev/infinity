@@ -62,6 +62,7 @@ const FLIGHT_FILL = 0.05;
 const BRIEFING_SHIFT = 0.17;
 /** Radians. */
 const BOOST_SHAKE = 0.004;
+const HIT_SHAKE = 0.035;
 const CRASH_SHAKE = 0.05;
 
 export function SolarScene() {
@@ -193,11 +194,12 @@ export function SolarScene() {
       pilot, place, states.sun.position, cameraPosition,
       craftSunlight(Math.max(distance(place, states.sun.position), 1), exposure.current),
       gl, pilot?.running === false && ui.flight?.stage === 'paused' ? 0 : Math.min(delta, 0.1), calm,
+      ui.progress.paint,
     );
     // The camera never leaves the render origin; only its orientation changes.
     if (pilot) {
       const lost = pilot.flight.phase === 'lost';
-      const shake = calm || !pilot.running ? 0 : lost ? CRASH_SHAKE * Math.exp(-4 * pilot.ended) : pilot.flight.boosting ? BOOST_SHAKE : 0;
+      const shake = calm || !pilot.running ? 0 : lost ? CRASH_SHAKE * Math.exp(-4 * pilot.ended) : (pilot.flight.boosting ? BOOST_SHAKE : 0) + HIT_SHAKE * pilot.jolt;
       aimCamera(view, pilot, shake);
     } else {
       const [x, y, z] = toRenderSpace(ZERO, viewOffset(simulation.camera));

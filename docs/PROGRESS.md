@@ -5,7 +5,8 @@
 ## Phase 3 so far (2026-12-31)
 
 - A ship to fly, with real gravity from every body, steering, boost, brake, crashes and instant retry
-- Six missions with time limits, stars and saved best times
+- Six missions with time limits, stars and saved best times, each with a hard version
+- Points for every flight, four ship upgrades, five paints, and missions that open with stars
 - Sound made in the browser
 
 Phase 3's exit criterion is not met: there is no Earth-to-Moon transfer, fuel mass, attitude dynamics or orbit planning yet.
@@ -41,7 +42,7 @@ Application, architecture, tests, documentation and performance baseline.
 
 ## Next
 
-1. Let 3 to 5 people play the missions without help. Note where they crash, what they repeat and when they stop, then adjust difficulty.
+1. Let 3 to 5 people play the missions without help. Note where they crash, what they repeat and when they stop, then adjust difficulty, prices and the stars that open each mission.
 2. Tune the feel of steering and boost from that.
 3. Firefox and real Safari tests.
 

@@ -21,7 +21,7 @@ No mode menu appears until a second experience is playable.
 
 ## Missions
 
-Short flights that test skill, open from the first click. The loop is: fly, fail, try again within a second, improve the time, earn stars.
+Short flights that test skill. The first is one click away. The loop is: fly, fail, try again within a second, improve the time, earn stars.
 
 | Mission | Place | What makes it tense |
 | --- | --- | --- |
@@ -34,8 +34,28 @@ Short flights that test skill, open from the first click. The loop is: fly, fail
 
 - Places, sizes, distances and gravity are real. Ship, gates and stories are invented, and each briefing says which is which.
 - Every mission must be winnable by the slow automatic pilot without boost, and earn three stars with the perfect one.
-- Three stars need boost and a good line. All missions are open from the start.
+- Three stars need boost and a good line.
+- The hard version has smaller gates, a shorter clock and more rocks. It must earn three stars with the perfect pilot in a fully upgraded ship.
 - To add a mission, add an entry to `MISSIONS` and a course to `courseFor`; the tests then fly it.
+
+## Points, stars and the ship
+
+Two rewards with separate jobs, so that neither has to be explained twice.
+
+- **Points** pay for upgrades. Every flight earns them, also a lost one: 10 per gate and near miss, 50 for finishing, 50 per star, double in hard. Playing more always helps.
+- **Stars** open things: missions at 1, 2, 3, 5 and 7 stars, paints at 5, 10, 18 and 28, and a mission's hard version at two stars in it. Only flying better earns them.
+
+| Upgrade | Effect per level, three levels |
+| --- | --- |
+| Engine | 6% faster |
+| Battery | 30% longer boost, 20% faster recharge |
+| Steering | Follows the nose 20% more tightly |
+| Armour | Survives one more hit by rock or ice; 17% less radiation |
+
+- Levels cost 200, 600 and 1200 points. The first is affordable after about two finished flights.
+- Two stars in each mission are enough to open every next one. Three stars in a normal mission never need an upgrade.
+- An upgrade must never make a slow player worse. The ground stays fatal at any armour level.
+- Points are only earned by playing. They are not for sale.
 
 ## Rules for every feature
 

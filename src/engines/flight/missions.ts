@@ -4,6 +4,7 @@ import { orientation } from '../astronomy/orientation';
 import { add, cross, normalize, scale, subtract, type Vec3 } from '../coordinates/vec3';
 import { seededRandom } from '../../utilities/seededRandom';
 import { utcMsToJdTdb } from '../time/time';
+import { STOCK, type Performance } from './upgrades';
 import { createFlight, reject, type Course, type Flight, type FlightSpec, type Gate, type Rock } from './flight';
 
 /*
@@ -24,7 +25,17 @@ export interface Mission extends FlightSpec {
   readonly danger: string;
   /** What is real about it. */
   readonly fact: string;
+  /** Stars that open it. */
+  readonly needs: number;
+  /** Times of the hard version, in seconds. */
+  readonly hardTimes: { readonly limit: number; readonly silver: number; readonly gold: number };
+  readonly hard?: boolean;
 }
+
+/** Smaller gates, more rocks and shorter times. */
+export const hardVersion = (mission: Mission): Mission =>
+  ({ ...mission, ...mission.hardTimes, hard: true });
+const HARD_GATE_SIZE = 0.75;
 
 export const MISSIONS: readonly Mission[] = [
   {
@@ -37,6 +48,7 @@ export const MISSIONS: readonly Mission[] = [
     fact: 'Earth, its size and its gravity are real. So are the cities below you.',
     startMs: Date.UTC(2026, 2, 20, 18),
     timeScale: 80, cruise: 16, boost: 28, acceleration: 0.2,
+    needs: 0, hardTimes: { limit: 32, silver: 24, gold: 19 },
     limit: 75, silver: 46, gold: 33,
     level: 'planet',
   },
@@ -50,6 +62,7 @@ export const MISSIONS: readonly Mission[] = [
     fact: 'The Moon really does block every signal from Earth on its far side.',
     startMs: Date.UTC(2026, 7, 10, 0),
     timeScale: 60, cruise: 7, boost: 12, acceleration: 0.11,
+    needs: 1, hardTimes: { limit: 42, silver: 31, gold: 25 },
     limit: 75, silver: 48, gold: 36,
     level: 'planet',
   },
@@ -63,6 +76,7 @@ export const MISSIONS: readonly Mission[] = [
     fact: 'Phobos really is falling and will break apart in tens of millions of years. The pieces here are invented and far too big.',
     startMs: Date.UTC(2027, 1, 19),
     timeScale: 70, cruise: 8, boost: 14, acceleration: 0.13,
+    needs: 2, hardTimes: { limit: 50, silver: 37, gold: 29 },
     limit: 80, silver: 50, gold: 38,
     level: 'planet',
   },
@@ -76,6 +90,7 @@ export const MISSIONS: readonly Mission[] = [
     fact: 'The gaps are where Voyager 2 measured them. Cassini flew between Saturn and its rings 22 times in 2017.',
     startMs: Date.UTC(2032, 5, 1),
     timeScale: 420, cruise: 32, boost: 54, acceleration: 0.08,
+    needs: 3, hardTimes: { limit: 42, silver: 30, gold: 23 },
     limit: 80, silver: 48, gold: 34,
     level: 'equator',
   },
@@ -89,6 +104,7 @@ export const MISSIONS: readonly Mission[] = [
     fact: 'Jupiter’s gravity is 2.5 times Earth’s, and its radiation belts are the strongest of any planet.',
     startMs: Date.UTC(2026, 0, 10),
     timeScale: 420, cruise: 40, boost: 64, acceleration: 0.13,
+    needs: 5, hardTimes: { limit: 38, silver: 27, gold: 22 },
     limit: 75, silver: 44, gold: 33,
     level: 'planet',
     radiation: { withinRadii: 0.9, drainPerSecond: 0.085 },
@@ -103,6 +119,7 @@ export const MISSIONS: readonly Mission[] = [
     fact: 'Storms of fast particles from the Sun are real, and rock does stop them. In reality some curve around, so a shadow protects less than here.',
     startMs: Date.UTC(2026, 4, 14),
     timeScale: 70, cruise: 11, boost: 19, acceleration: 0.16,
+    needs: 7, hardTimes: { limit: 28, silver: 20, gold: 16.5 },
     limit: 42, silver: 34, gold: 25,
     level: 'planet',
     storm: true,
@@ -145,9 +162,10 @@ function lay(radiusKm: number, ahead: Vec3, north: Vec3, points: readonly Point[
 }
 
 const ROCKS_PER_LEG = 13;
+const HARD_ROCKS_PER_LEG = 20;
 
 /** Scatters rocks around the way between gates. The same course always gets the same rocks. */
-function scatterRocks(course: Course, radiusKm: number): Course {
+function scatterRocks(course: Course, radiusKm: number, perLeg: number): Course {
   const random = seededRandom(20);
   const rocks: Rock[] = [];
   course.gates.forEach((gate, leg) => {
@@ -155,9 +173,9 @@ function scatterRocks(course: Course, radiusKm: number): Course {
     const path = subtract(gate.position, from);
     const side = normalize(cross(path, from));
     const up = normalize(cross(side, path));
-    for (let i = 0; i < ROCKS_PER_LEG; i++) {
+    for (let i = 0; i < perLeg; i++) {
       // Not next to a gate, so there is always time to line up.
-      const along = 0.22 + 0.6 * ((i + random()) / ROCKS_PER_LEG);
+      const along = 0.22 + 0.6 * ((i + random()) / perLeg);
       const angle = random() * Math.PI * 2;
       const away = radiusKm * 0.32 * Math.sqrt(random());
       rocks.push({
@@ -202,12 +220,12 @@ function courseFor(mission: Mission, states: BodyRecord<State>, pole: Vec3): Cou
       return scatterRocks(lay(radiusKm, sun, acrossSun, [
         [-95, 3.1, 0.3], [-58, 2.2, 0.1, 0.2], [-24, 1.75, -0.08, 0.17], [10, 1.55, 0.1, 0.16],
         [42, 1.5, -0.08, 0.16], [74, 1.5, 0.08, 0.16], [106, 1.75, 0, 0.18],
-      ]), radiusKm);
+      ]), radiusKm, mission.hard ? HARD_ROCKS_PER_LEG : ROCKS_PER_LEG);
     case 'ring-dive': {
       const division = CASSINI_DIVISION_KM / radiusKm;
       return lay(radiusKm, sun, pole, [
-        [-40, 3.5, 1.1], [-14, 2.6, 0.5, 0.12], [8, division, 0, 0.032], [38, 1.55, -0.32, 0.12],
-        [82, INNER_GAP_KM / radiusKm, 0, 0.075], [122, 1.5, 0.34, 0.12], [152, division, 0, 0.032],
+        [-40, 3.5, 1.1], [-14, 2.6, 0.5, 0.12], [8, division, 0, 0.036], [38, 1.55, -0.32, 0.12],
+        [82, INNER_GAP_KM / radiusKm, 0, 0.075], [122, 1.5, 0.34, 0.12], [152, division, 0, 0.036],
         [178, 2.5, -0.4, 0.14],
       ]);
     }
@@ -226,7 +244,12 @@ function courseFor(mission: Mission, states: BodyRecord<State>, pole: Vec3): Cou
 }
 
 /** `states` must be those of the mission's start. */
-export function startMission(mission: Mission, states: BodyRecord<State>): Flight {
+export function startMission(
+  mission: Mission, states: BodyRecord<State>, ship: Performance = STOCK,
+): Flight {
   const { pole } = orientation(mission.body, utcMsToJdTdb(mission.startMs));
-  return createFlight(mission, courseFor(mission, states, pole), pole);
+  const course = courseFor(mission, states, pole);
+  const size = mission.hard ? HARD_GATE_SIZE : 1;
+  const gates = course.gates.map((gate) => ({ ...gate, radiusKm: gate.radiusKm * size }));
+  return createFlight(mission, { ...course, gates }, pole, ship);
 }

@@ -4,6 +4,7 @@ import {
   add, cross, dot, length, normalize, scale, subtract, ZERO, type Vec3,
 } from '../coordinates/vec3';
 import rings from '../rendering/data/saturnRings.json';
+import { STOCK, type Performance } from './upgrades';
 
 /*
  * Piloted flight. Gravity, distances and sizes are real. The ship is invented: its engine is far
@@ -66,14 +67,18 @@ export interface Controls {
 
 export type Phase = 'countdown' | 'flying' | 'won' | 'lost';
 export type Loss = 'crash' | 'rock' | 'rings' | 'radiation' | 'time' | 'storm' | 'away';
-export type FlightEvent = 'count' | 'go' | 'gate' | 'near' | 'won' | 'lost';
+export type FlightEvent = 'count' | 'go' | 'gate' | 'near' | 'hit' | 'won' | 'lost';
 
 export interface Flight {
   readonly spec: FlightSpec;
+  readonly ship: Performance;
   readonly gates: readonly Gate[];
   readonly rocks: readonly Rock[];
-  /** Rocks that already gave energy for a near miss. */
+  /** Rocks that already gave energy for a near miss, or already hit the ship. */
   readonly passed: Set<Rock>;
+  nearMisses: number;
+  /** Hits that the armour can still take. */
+  armour: number;
   readonly pole: Vec3;
   phase: Phase;
   loss: Loss | undefined;
@@ -117,6 +122,8 @@ const GATE_ENERGY = 0.3;
 const NEAR_ENERGY = 0.2;
 /** A miss within this many radii of a rock's centre is a near one. */
 const NEAR_RADII = 2.1;
+/** How much wider a gap's gate is for a ship whose armour took the ice beside it. */
+const ARMOURED_GATE = 5;
 /** Light passing through the rings, 0 to 255, below which they destroy a ship. */
 const SAFE_TRANSMISSION = 150;
 const LOST_RADII = 14;
@@ -167,7 +174,9 @@ export function gravity(body: BodyId, position: Vec3, states: BodyRecord<State>)
   return total;
 }
 
-export function createFlight(spec: FlightSpec, course: Course, pole: Vec3): Flight {
+export function createFlight(
+  spec: FlightSpec, course: Course, pole: Vec3, ship: Performance = STOCK,
+): Flight {
   const forward = normalize(course.heading);
   const reference = spec.level === 'planet' ? course.start : pole;
   const side = cross(forward, reference);
@@ -177,9 +186,12 @@ export function createFlight(spec: FlightSpec, course: Course, pole: Vec3): Flig
       : normalize(reject(pole, forward));
   return {
     spec,
+    ship,
     gates: course.gates,
     rocks: course.rocks,
     passed: new Set(),
+    nearMisses: 0,
+    armour: ship.hits,
     pole,
     phase: 'countdown',
     loss: undefined,
@@ -187,7 +199,7 @@ export function createFlight(spec: FlightSpec, course: Course, pole: Vec3): Flig
     elapsed: 0,
     nextGate: 0,
     position: course.start,
-    velocity: scale(forward, spec.cruise),
+    velocity: scale(forward, spec.cruise * ship.speed),
     forward,
     up,
     yawRate: 0,
@@ -200,6 +212,13 @@ export function createFlight(spec: FlightSpec, course: Course, pole: Vec3): Flig
   };
 }
 
+/** Armour takes the hit if any is left. */
+function hit(flight: Flight, loss: Loss): void {
+  if (flight.armour === 0) return lose(flight, loss);
+  flight.armour -= 1;
+  flight.events.push('hit');
+}
+
 const lose = (flight: Flight, loss: Loss): void => {
   flight.phase = 'lost';
   flight.loss = loss;
@@ -208,8 +227,10 @@ const lose = (flight: Flight, loss: Loss): void => {
 
 function turn(flight: Flight, controls: Controls, dt: number): void {
   const blend = 1 - Math.exp(-TURN_RESPONSE * dt);
-  flight.yawRate += (clamp(controls.yaw, -1, 1) * TURN_RATE.yaw - flight.yawRate) * blend;
-  flight.pitchRate += (clamp(controls.pitch, -1, 1) * TURN_RATE.pitch - flight.pitchRate) * blend;
+  // Mostly the path follows the nose faster. A nose that swings much faster is hard to hold still.
+  const turning = 1 + (flight.ship.turning - 1) * 0.3;
+  flight.yawRate += (clamp(controls.yaw, -1, 1) * TURN_RATE.yaw * turning - flight.yawRate) * blend;
+  flight.pitchRate += (clamp(controls.pitch, -1, 1) * TURN_RATE.pitch * turning - flight.pitchRate) * blend;
   const forward = rotate(flight.forward, flight.up, -flight.yawRate * dt);
   const right = normalize(cross(forward, flight.up));
   flight.forward = normalize(rotate(forward, right, flight.pitchRate * dt));
@@ -228,24 +249,27 @@ function turn(flight: Flight, controls: Controls, dt: number): void {
 }
 
 function push(flight: Flight, controls: Controls, states: BodyRecord<State>, dt: number): void {
-  const { spec } = flight;
+  const { spec, ship } = flight;
+  const cruise = spec.cruise * ship.speed;
+  const alignSeconds = ALIGN_SECONDS / ship.turning;
+  const strength = spec.acceleration * ship.speed * ship.turning;
   const seconds = dt * spec.timeScale;
   flight.boosting = controls.boost && flight.energy > 0;
   flight.energy = clamp(
-    flight.energy + (flight.boosting ? -dt / BOOST_SECONDS : dt / RECHARGE_SECONDS),
+    flight.energy + (flight.boosting ? -dt / (BOOST_SECONDS * ship.boostTime) : (dt * ship.recharge) / RECHARGE_SECONDS),
     0,
     1,
   );
   const along = dot(flight.velocity, flight.forward);
   const sideways = reject(flight.velocity, flight.forward);
   const braking = controls.brake && !flight.boosting;
-  const target = flight.boosting ? spec.boost : braking ? spec.cruise * BRAKE_FRACTION : spec.cruise;
+  const target = flight.boosting ? spec.boost * ship.speed : braking ? cruise * BRAKE_FRACTION : cruise;
   const alongRate =
     along < target || braking
-      ? clamp((target - along) / (ALIGN_SECONDS * spec.timeScale), -spec.acceleration, spec.acceleration)
+      ? clamp((target - along) / (alignSeconds * spec.timeScale), -strength, strength)
       : (target - along) / (COAST_SECONDS * spec.timeScale);
   const sideSpeed = length(sideways);
-  const sideRate = Math.min(sideSpeed / (ALIGN_SECONDS * spec.timeScale), spec.acceleration);
+  const sideRate = Math.min(sideSpeed / (alignSeconds * spec.timeScale), strength);
   const engine = add(
     scale(flight.forward, alongRate),
     sideSpeed > 0 ? scale(sideways, -sideRate / sideSpeed) : ZERO,
@@ -290,22 +314,33 @@ function check(flight: Flight, from: Vec3, states: BodyRecord<State>, dt: number
     const path = subtract(position, from);
     const along = clamp(dot(subtract(rock.position, from), path) / dot(path, path), 0, 1);
     const gap = length(subtract(add(from, scale(path, along)), rock.position)) / rock.radiusKm;
-    if (gap < 1) return lose(flight, 'rock');
+    if (gap < 1 && !(flight.passed.has(rock) && flight.ship.hits > 0)) {
+      flight.passed.add(rock);
+      hit(flight, 'rock');
+      if (flight.phase === 'lost') return;
+    }
     // Along 1 means still approaching, so the closest point is yet to come.
     if (gap < NEAR_RADII && along < 1 && !flight.passed.has(rock)) {
       flight.passed.add(rock);
+      flight.nearMisses += 1;
       flight.energy = Math.min(1, flight.energy + NEAR_ENERGY);
       flight.events.push('near');
     }
   }
+  const gate = flight.gates[flight.nextGate];
+  let smashed = false;
   if (spec.body === 'saturn') {
     const through = crossing(from, position, ZERO, pole);
-    if (through && ringTransmission(length(through)) < SAFE_TRANSMISSION) return lose(flight, 'rings');
+    if (through && ringTransmission(length(through)) < SAFE_TRANSMISSION) {
+      hit(flight, 'rings');
+      if (flight.phase === 'lost') return;
+      // Turning back would mean crossing the ice again, so a gate just beside counts.
+      smashed = gate !== undefined && length(subtract(through, gate.position)) < gate.radiusKm * ARMOURED_GATE;
+    }
   }
-  const gate = flight.gates[flight.nextGate];
   if (gate) {
     const through = crossing(from, position, gate.position, gate.normal);
-    if (through && length(subtract(through, gate.position)) < gate.radiusKm) {
+    if (smashed || (through && length(subtract(through, gate.position)) < gate.radiusKm)) {
       flight.nextGate += 1;
       flight.energy = Math.min(1, flight.energy + GATE_ENERGY);
       if (flight.nextGate === flight.gates.length) {
@@ -318,12 +353,17 @@ function check(flight: Flight, from: Vec3, states: BodyRecord<State>, dt: number
   }
   if (spec.radiation && height < spec.radiation.withinRadii) {
     const depth = 1 - height / spec.radiation.withinRadii;
-    flight.shield -= spec.radiation.drainPerSecond * depth * depth * dt;
+    flight.shield -= spec.radiation.drainPerSecond * flight.ship.radiation * depth * depth * dt;
     if (flight.shield <= 0) return lose(flight, 'radiation');
   }
   if (length(position) > LOST_RADII * BODIES[spec.body].radiusKm) return lose(flight, 'away');
   if (flight.elapsed >= spec.limit) {
-    if (spec.storm && inShadow(spec.body, position, states)) return;
+    flight.elapsed = spec.limit;
+    if (spec.storm && inShadow(spec.body, position, states)) {
+      flight.phase = 'won';
+      flight.events.push('won');
+      return;
+    }
     lose(flight, spec.storm ? 'storm' : 'time');
   }
 }

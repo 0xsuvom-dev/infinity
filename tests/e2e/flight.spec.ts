@@ -15,6 +15,15 @@ test.afterEach(() => {
 });
 
 const play = (page: Page) => page.getByRole('button', { name: /^Play/ }).first().click();
+/** Starts again with this progress saved. */
+const withProgress = async (page: Page, progress: object) => {
+  await page.evaluate((value) => {
+    window.localStorage.setItem('infinity.flights', JSON.stringify({ version: 2, ...value }));
+  }, progress);
+  // WebKit reports downloads that a reload cuts off as errors.
+  await page.waitForLoadState('networkidle');
+  await page.reload();
+};
 const flightTime = async (page: Page) => Number(await page.getByTestId('flight-time').textContent());
 
 test('a new player flies, pauses, crashes and tries again', async ({ page }) => {
@@ -85,26 +94,74 @@ test('a mission can be won by following the marker', async ({ page }) => {
   await expect(result).toBeVisible({ timeout: 100_000 });
   await expect(page.getByRole('heading', { name: 'First flight: done' })).toBeVisible();
   await expect(page.getByTestId('gates')).toHaveText('8 / 8');
+  await expect(page.getByText(/^\+\d{3} points$/)).toBeVisible();
+  await expect(page.getByRole('list', { name: 'New' })).toContainText('Mission: The far side');
 
   // The time is still there after a reload, and Play now opens the list.
   await page.reload();
   await play(page);
   const first = page.getByRole('region', { name: 'Choose a mission' }).getByRole('listitem').first();
   await expect(first).toContainText(/\d+\.\d s/);
-  await expect(first.getByRole('img')).not.toHaveAccessibleName('0 of 3 stars');
+  await expect(first.getByRole('img').first()).not.toHaveAccessibleName('0 of 3 stars');
 });
 
 test('opens every mission, and leaves to explore', async ({ page }) => {
+  await withProgress(page, { best: { 'first-flight': 30, 'far-side': 30, 'broken-moon': 30 } });
   await play(page);
+  await page.getByRole('button', { name: /^First flight/ }).first().click();
   for (const name of ['The far side', 'Broken moon', 'Ring dive', 'Jupiter run', 'Outrun the storm']) {
     await page.getByRole('button', { name: 'All missions' }).click();
-    await page.getByRole('button', { name: new RegExp(`^${name}`) }).click();
+    await page.getByRole('button', { name: new RegExp(`^${name}`) }).first().click();
     await expect(page.getByRole('heading', { name })).toBeVisible();
   }
   await page.getByRole('button', { name: 'All missions' }).click();
   await page.getByRole('button', { name: 'Explore instead' }).click();
   await expect(page.getByRole('heading', { name: 'Mercury' })).toBeVisible();
   await expect(page.getByRole('navigation').getByRole('button', { name: 'Earth', exact: true })).toBeVisible();
+});
+
+test('a new player finds later missions closed', async ({ page }) => {
+  await play(page);
+  await page.getByRole('button', { name: 'All missions' }).click();
+  await expect(page.getByRole('button', { name: /^First flight/ })).toBeEnabled();
+  await expect(page.getByRole('button', { name: /^The far side/ })).toBeDisabled();
+  await expect(page.getByText('Opens with 1 star', { exact: true })).toBeVisible();
+  await page.getByRole('button', { name: /^Your ship/ }).click();
+  await expect(page.getByTestId('points')).toHaveText('0');
+  await expect(page.getByRole('button', { name: 'Buy Engine for 200 points' })).toBeDisabled();
+  await expect(page.getByRole('button', { name: /^Night/ })).toBeDisabled();
+});
+
+test('buys upgrades, paints the ship and flies a hard mission', async ({ page }) => {
+  test.setTimeout(100_000);
+  await withProgress(page, { best: { 'first-flight': 30, 'broken-moon': 30 }, earned: 900 });
+  await play(page);
+  await page.getByRole('button', { name: /^Your ship/ }).click();
+  await page.getByRole('button', { name: 'Buy Armour for 200 points' }).click();
+  await page.getByRole('button', { name: 'Buy Armour for 600 points' }).click();
+  await expect(page.getByTestId('points')).toHaveText('100');
+  await expect(page.getByRole('img', { name: 'Level 2 of 3' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Buy Engine for 200 points' })).toBeDisabled();
+  await page.getByRole('button', { name: /^Night/ }).click();
+
+  await page.waitForLoadState('networkidle');
+  await page.reload();
+  await play(page);
+  await page.getByRole('button', { name: /^Your ship/ }).click();
+  await expect(page.getByTestId('points')).toHaveText('100');
+  await expect(page.getByRole('button', { name: /^Night/ })).toHaveAttribute('aria-pressed', 'true');
+  await page.getByRole('region', { name: 'Your ship' }).getByRole('button', { name: 'Missions' }).click();
+
+  await page.getByRole('button', { name: 'Broken moon, hard' }).click();
+  await expect(page.getByRole('heading', { name: 'Broken moon, hard' })).toBeVisible();
+  await page.getByRole('button', { name: 'Start', exact: true }).click();
+  await expect(page.getByText('■■')).toBeVisible();
+  // Armour does not help against the ground, and a crash still pays.
+  await page.keyboard.down('ArrowDown');
+  await expect.poll(() => flightTime(page), { timeout: 30_000 }).toBeGreaterThan(1);
+  await expect(page.getByRole('region', { name: 'Result' })).toBeVisible({ timeout: 65_000 });
+  await page.keyboard.up('ArrowDown');
+  await expect(page.getByText(/^\+\d+ points$/)).toBeVisible();
 });
 
 test('works by touch on a small screen', async ({ page }) => {

@@ -16,16 +16,19 @@ import {
   type OrbitCamera,
 } from '../camera/orbitCamera';
 import { AU_KM, createDisplay, displayRadii, type Display } from '../coordinates/mapScale';
-import { add, dot, length, normalize, scale, subtract, type Vec3 } from '../coordinates/vec3';
+import { add, cross, dot, length, normalize, scale, subtract, type Vec3 } from '../coordinates/vec3';
 import { CRAFT_ID, type FocusId } from '../missions/craft';
 import type { Trajectory } from '../missions/trajectory';
-import { flightTime } from '../flight/flight';
+import { flightTime, rotate } from '../flight/flight';
+import type { Performance } from '../flight/upgrades';
 import { startMission, type Mission } from '../flight/missions';
 import { createPilot, pilotCamera, stepPilot, type Pilot } from '../flight/pilot';
 import { FrameStats } from '../performance/frameStats';
 import { createJourney, type Journey } from './journey';
 import { advanceTime, clampToSupportedRange, utcMsToJdTdb } from '../time/time';
 
+/** Radians. Shows the ship from ahead and to the side. */
+const HANGAR_ANGLE = 2.5;
 const MAP_BLEND_SECONDS = 1.6;
 const MAP_OVERVIEW = { focus: 'sun', distanceKm: 15 * AU_KM, pitch: 0.95 } as const;
 
@@ -251,13 +254,27 @@ export function stepSimulation(sim: Simulation, deltaSeconds: number, rate: numb
 }
 
 /** Prepares a new attempt at a game mission, at its place and date. */
-export function enterMission(sim: Simulation, mission: Mission): Pilot {
+export function enterMission(sim: Simulation, mission: Mission, ship: Performance): Pilot {
   sim.mapGoal = 0;
   sim.mapBlend = 0;
   setTime(sim, mission.startMs);
   goToBody(sim, mission.body, true);
-  sim.pilot = createPilot(startMission(mission, sim.states), sim.states);
+  sim.pilot = createPilot(startMission(mission, sim.states, ship), sim.states);
   return sim.pilot;
+}
+
+/** Shows the ship on the day side of Earth, with the camera circling it. */
+export function enterHangar(sim: Simulation, mission: Mission, ship: Performance): void {
+  const pilot = enterMission(sim, mission, ship);
+  const { flight, states } = pilot;
+  const sun = normalize(subtract(states.sun.position, states[mission.body].position));
+  flight.forward = normalize(cross(flight.pole, sun));
+  flight.up = normalize(add(sun, scale(flight.pole, 0.6)));
+  flight.up = normalize(subtract(flight.up, scale(flight.forward, dot(flight.up, flight.forward))));
+  flight.position = scale(flight.up, 3 * BODIES[mission.body].radiusKm);
+  pilot.viewUp = flight.up;
+  pilot.viewForward = rotate(flight.forward, flight.up, HANGAR_ANGLE);
+  pilot.showcase = true;
 }
 
 /** Advances a game mission by one frame. */

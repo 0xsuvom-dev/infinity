@@ -14,7 +14,9 @@
 - Missions: the flight computer turns the direction of flight towards the nose, so orbits cannot be coasted as in reality. There is no fuel mass, no torque and no Earth-to-Moon transfer.
 - Missions: gravity uses the planet positions of the mission's start for the whole flight, which lasts less than ten hours of simulated time.
 - Missions: a crash into Saturn's rings needs a place that blocks about 40% of light or more. The thin C ring and the Cassini Division can be crossed freely, which a real ship could not count on.
-- Missions: difficulty was tuned with an automatic pilot, one perfect and one with slow reactions. People have not played them yet. There is no gamepad support or key rebinding.
+- Missions: upgrades, armour and paint are invented. The interface says so.
+- Missions: progress is kept in this browser only and can be edited there. Points spent in two open tabs at once are merged, which can leave the balance at zero until more are earned.
+- Missions: difficulty, prices and unlocks were tuned with an automatic pilot, one perfect and one with slow reactions. People have not played them yet. There is no gamepad support or key rebinding.
 - Missions: the darkness of night sides is reduced, so that the ground can be seen.
 - Voyager 2 is NASA's model, but how its surfaces shine is approximate, and its reflections are a generic glow instead of the real surroundings. Its antenna always points at Earth; the real spacecraft sometimes turned away. Planets cast no shadow on it.
 - The planets' moons, apart from Earth's, are missing from the flybys. So are the rings of Jupiter, Uranus and Neptune.

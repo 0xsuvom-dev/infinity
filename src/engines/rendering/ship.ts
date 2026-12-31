@@ -3,6 +3,7 @@ import {
   DoubleSide, Group, Mesh, MeshBasicMaterial, MeshStandardMaterial, RepeatWrapping, SphereGeometry,
   SRGBColorSpace, TorusGeometry, type Texture,
 } from 'three';
+import type { Paint } from '../flight/upgrades';
 import { seededRandom } from '../../utilities/seededRandom';
 
 /*
@@ -133,6 +134,7 @@ export interface Ship {
   readonly group: Group;
   /** `sunlight` as on other surfaces, `glow` is light from the planet, `thrust` is 0 to 1. */
   readonly light: (sunlight: number, glow: number, thrust: number, seconds: number) => void;
+  readonly paint: (paint: Paint) => void;
   readonly surfaces: readonly MeshStandardMaterial[];
   readonly dispose: () => void;
 }
@@ -215,6 +217,12 @@ export function createShip(): Ship {
   return {
     group,
     surfaces,
+    paint: (paint) => {
+      base[surfaces.indexOf(hull)]?.set(paint.hull);
+      base[surfaces.indexOf(accent)]?.set(paint.accent);
+      hull.metalness = paint.metalness;
+      hot.set(paint.flame);
+    },
     light: (sunlight, glow, thrust, seconds) => {
       surfaces.forEach((m, i) => {
         m.color.copy(base[i] ?? m.color).multiplyScalar(sunlight);

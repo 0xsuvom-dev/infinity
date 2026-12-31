@@ -94,3 +94,9 @@ Real spacecraft keep drifting when they turn, which new players experience as br
 
 ### 31. NASA's Voyager model instead of our own (2026-12-31)
 The model built from simple shapes looked like a cartoon. NASA's has the real shapes and colours in 1.2 MB. The file has no information on shine, so the shader derives it from colour: dark is glossy blanket, yellow is metal, white is paint. The model loads only when Voyager 2 is first shown.
+
+### 32. Points buy upgrades, stars open missions (2026-12-31)
+With one currency, a weak player could be locked out of missions or a strong one would never need upgrades. Points come from every flight, so failing still moves the player forward. Stars come only from skill. New players start with one open mission in place of six, which also gives them one thing to do first.
+
+### 33. Hard versions instead of rising difficulty (2026-12-31)
+Upgrades make missions easier, which would leave a finished game with nothing to try. Raising the difficulty along with the ship would make upgrades pointless. A separate hard version keeps the normal mission as it was and gives the better ship a purpose.

@@ -3,12 +3,13 @@ import { createFlightSound, type FlightSound } from '../engines/audio/flightSoun
 import { BODIES } from '../engines/astronomy/bodies';
 import { length } from '../engines/coordinates/vec3';
 import { heightRatio, hidesEarth, NO_CONTROLS, type Flight } from '../engines/flight/flight';
-import { missionById } from '../engines/flight/missions';
+import { versionOf } from '../engines/flight/progress';
 import type { Pilot } from '../engines/flight/pilot';
 import { simulation } from '../engines/universe/simulation';
 import { useUiStore } from '../stores/uiStore';
 import { formatDistance } from '../utilities/format';
 import { FlightCard } from './FlightCard';
+import { Hangar } from './Hangar';
 import { MissionPicker } from './MissionPicker';
 
 const KEYS: Readonly<Record<string, 'left' | 'right' | 'up' | 'down' | 'boost' | 'brake'>> = {
@@ -20,7 +21,7 @@ const STICK_PIXELS = 90;
 const LOW_RATIO = 0.07;
 const LAST_SECONDS = 10;
 const ALARM_SECONDS = 0.5;
-const NEAR_MS = 900;
+const PRAISE_MS = 1100;
 
 function warning(flight: Flight, pilot: Pilot): string {
   const { spec } = flight;
@@ -40,7 +41,9 @@ function Instruments({ sound }: { sound: { readonly current: FlightSound | undef
   const touchBoost = useRef(false);
   const id = useUiStore((s) => s.flight?.id ?? 'first-flight');
   const stage = useUiStore((s) => s.flight?.stage);
-  const mission = missionById(id);
+  const hard = useUiStore((s) => s.flight?.hard ?? false);
+  const armour = useUiStore((s) => s.progress.levels.armour);
+  const mission = versionOf(id, hard);
 
   useEffect(() => {
     const listeners = new AbortController();
@@ -80,7 +83,8 @@ function Instruments({ sound }: { sound: { readonly current: FlightSound | undef
   useEffect(() => {
     let frame = 0;
     let lastAlarm = 0;
-    let nearUntil = 0;
+    let praiseUntil = 0;
+    let praise = '';
     const find = (name: string) => root.current?.querySelector<HTMLElement>(`[data-part='${name}']`);
     const write = (name: string, text: string) => {
       const element = find(name);
@@ -119,13 +123,17 @@ function Instruments({ sound }: { sound: { readonly current: FlightSound | undef
         if (event === 'gate') {
           root.current.querySelector('.gates')?.animate([{ scale: 1.5 }, { scale: 1 }], 350);
         }
-        if (event === 'near') nearUntil = now + NEAR_MS;
+        // A hit matters more than a near miss at the same moment.
+        if (event === 'hit' || (event === 'near' && !(now < praiseUntil && praise.startsWith('Hit')))) {
+          praise = event === 'near' ? 'Close one! Boost up' : 'Hit! The armour held';
+          praiseUntil = now + PRAISE_MS;
+        }
         if (event === 'won' || event === 'lost') useUiStore.getState().endFlight();
       }
       sound.current?.engine(!flying ? 0 : flight.boosting ? 1 : controls.brake ? 0.2 : 0.45);
 
       const text = flying ? warning(flight, pilot) : '';
-      write('praise', flying && !text && now < nearUntil ? 'Close one! Boost up' : '');
+      write('praise', flying && !text && now < praiseUntil ? praise : '');
       write('warning', text);
       if (text && text !== 'No contact with Earth' && now - lastAlarm > ALARM_SECONDS * 1000) {
         lastAlarm = now;
@@ -138,6 +146,7 @@ function Instruments({ sound }: { sound: { readonly current: FlightSound | undef
       write('height', formatDistance(Math.max(heightRatio(spec.body, flight.position, flight.pole), 0) * BODIES[spec.body].radiusKm));
       fill('boost', flight.energy);
       fill('shield', flight.shield);
+      write('armour', '■'.repeat(flight.armour) + '□'.repeat(flight.ship.hits - flight.armour));
 
       // A ring sits on the next gate. At the edge of the screen it becomes an arrow.
       const pointer = find('pointer');
@@ -201,6 +210,9 @@ function Instruments({ sound }: { sound: { readonly current: FlightSound | undef
       <div className="gauges">
         <div className="gauge"><span>Boost</span><div><b data-part="boost" /></div></div>
         {mission.radiation && <div className="gauge shield"><span>Shield</span><div><b data-part="shield" /></div></div>}
+        {armour > 0 && (mission.id === 'broken-moon' || mission.id === 'ring-dive') && (
+          <div className="gauge"><span>Armour</span><i data-part="armour" /></div>
+        )}
         <p><span data-part="speed" /><span data-part="height" /></p>
       </div>
       <button
@@ -216,6 +228,7 @@ function Instruments({ sound }: { sound: { readonly current: FlightSound | undef
 /** The game part: pick a mission, fly it, and see the result. */
 export function FlightHud() {
   const stage = useUiStore((s) => s.flight?.stage);
+  const hangar = useUiStore((s) => s.hangar);
   const muted = useUiStore((s) => s.muted);
   const pauseFlight = useUiStore((s) => s.pauseFlight);
   const toggleMuted = useUiStore((s) => s.toggleMuted);
@@ -231,7 +244,7 @@ export function FlightHud() {
     sound.current = undefined;
   }, []);
 
-  if (!stage) return <MissionPicker />;
+  if (!stage) return hangar ? <Hangar /> : <MissionPicker />;
   return (
     <div className="flight">
       <Instruments sound={sound} />

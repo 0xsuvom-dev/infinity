@@ -9,6 +9,7 @@ import { toRenderSpace } from '../coordinates/renderFrame';
 import { add, cross, dot, length, normalize, subtract, ZERO, type Vec3 } from '../coordinates/vec3';
 import { inShadow, rotate } from '../flight/flight';
 import type { Pilot } from '../flight/pilot';
+import { PAINTS, type PaintId } from '../flight/upgrades';
 import { createEnvironment, type Environment } from './environment';
 import { createShip } from './ship';
 
@@ -102,6 +103,7 @@ export class FlightView {
   private readonly glow = createGlow();
   private readonly puffs: { sprite: Sprite; offset: Vector3; delay: number }[] = [];
   private environment: { body: string; value: Environment } | undefined;
+  private painted: PaintId | undefined;
   private thrust = 0;
   private light = 1;
   private seconds = 0;
@@ -153,7 +155,7 @@ export class FlightView {
   /** `sunlight` is the level that other surfaces get here. */
   update(
     pilot: Pilot | undefined, center: Vec3, sun: Vec3, cameraPosition: Vec3, sunlight: number,
-    renderer: WebGLRenderer, delta: number, calm: boolean,
+    renderer: WebGLRenderer, delta: number, calm: boolean, paintId: PaintId,
   ): void {
     this.group.visible = pilot !== undefined;
     if (!pilot) return;
@@ -166,6 +168,11 @@ export class FlightView {
         surface.envMap = this.environment.value.texture;
         surface.needsUpdate = true;
       }
+    }
+    if (this.painted !== paintId) {
+      const paint = PAINTS.find(({ id }) => id === paintId);
+      if (paint) this.ship.paint(paint);
+      this.painted = paintId;
     }
     this.seconds += delta;
     const place = (local: Vec3) => toRenderSpace(add(center, local), cameraPosition);
@@ -198,7 +205,7 @@ export class FlightView {
     const pulse = calm ? 1 : 1 + 0.18 * Math.sin(this.seconds * 6);
     this.rings.forEach(({ group: ring, ring: material, veil }, i) => {
       const gate = flight.gates[i];
-      ring.visible = gate !== undefined && i >= flight.nextGate;
+      ring.visible = gate !== undefined && i >= flight.nextGate && !pilot.showcase;
       if (!gate || !ring.visible) return;
       ring.position.set(...place(gate.position));
       ring.scale.setScalar(gate.radiusKm);

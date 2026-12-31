@@ -18,6 +18,10 @@ export interface Pilot {
   viewUp: Vec3;
   /** Camera zoom. Below 1 is a wider view. */
   zoom: number;
+  /** The ship is only on show, and the camera circles it. */
+  showcase: boolean;
+  /** Fades from 1 after armour took a hit. */
+  jolt: number;
   /** Seconds since the flight ended. */
   ended: number;
   /** Ship's roll into turns, radians. Only for show. */
@@ -42,6 +46,8 @@ export const createPilot = (flight: Flight, states: BodyRecord<State>): Pilot =>
   viewForward: flight.forward,
   viewUp: flight.up,
   zoom: WIDE,
+  showcase: false,
+  jolt: 0,
   ended: 0,
   bank: 0,
   marker: { x: 0, y: 0, ahead: true, distanceKm: 0 },
@@ -50,10 +56,12 @@ export const createPilot = (flight: Flight, states: BodyRecord<State>): Pilot =>
 /** Advances the flight and its camera by one frame. */
 export function stepPilot(pilot: Pilot, deltaSeconds: number, calm: boolean): void {
   const { flight } = pilot;
+  const { armour } = flight;
   if (pilot.running) stepFlight(flight, pilot.controls, pilot.states, deltaSeconds);
+  pilot.jolt = flight.armour < armour ? 1 : pilot.jolt * Math.exp(-5 * deltaSeconds);
   const over = flight.phase === 'won' || flight.phase === 'lost';
   if (over) pilot.ended += deltaSeconds;
-  if (flight.phase === 'won') {
+  if (flight.phase === 'won' || pilot.showcase) {
     // A lap of honour around the ship.
     if (!calm) pilot.viewForward = rotate(pilot.viewForward, pilot.viewUp, VICTORY_TURN_RATE * deltaSeconds);
   } else {

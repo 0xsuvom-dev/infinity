@@ -3,6 +3,7 @@
 ## Unreleased
 
 - **Play:** fly your own ship in six missions. Race low around Earth, skim the far side of the Moon, dodge a shattered moon at Mars, dive through the gaps in Saturn's rings, graze Jupiter before the shield fails, and outrun a solar storm to Mercury's shadow. Each has a time limit, three stars and a saved best time.
+- **Your ship:** every flight earns points, even a crash. Spend them on engine, battery, steering and armour. Stars open missions, paints and a hard version of each mission.
 - Real gravity acts on the ship. Hitting the ground, thick rings or rocks destroys it, and one key starts again.
 - Sound for the engine, gates, warnings and crashes, with a switch to turn it off.
 - Voyager 2 is NASA's own 3D model with physically based foil, paint and metal, in place of the simple shapes.

@@ -1,6 +1,8 @@
 import { useEffect, useRef } from 'react';
 import type { Loss } from '../engines/flight/flight';
-import { missionById, MISSIONS } from '../engines/flight/missions';
+import { MISSIONS } from '../engines/flight/missions';
+import { canBuy, isOpen, totalStars, versionOf } from '../engines/flight/progress';
+import { UPGRADE_IDS } from '../engines/flight/upgrades';
 import { useUiStore } from '../stores/uiStore';
 import { Stars } from './MissionPicker';
 
@@ -30,9 +32,9 @@ function Controls() {
 /** Briefing, pause and result. The main button has the focus, so Enter or Space goes on. */
 export function FlightCard() {
   const flight = useUiStore((s) => s.flight);
-  const best = useUiStore((s) => (flight ? s.records[flight.id] : undefined));
-  const saved = useUiStore((s) => s.recordsSaved);
-  const { fly, pauseFlight, openMission, chooseMission, leaveFlight } = useUiStore.getState();
+  const progress = useUiStore((s) => s.progress);
+  const saved = useUiStore((s) => s.progressSaved);
+  const { fly, pauseFlight, openMission, chooseMission, openHangar } = useUiStore.getState();
   const main = useRef<HTMLButtonElement>(null);
   const stage = flight?.stage ?? 'briefing';
   useEffect(() => {
@@ -41,8 +43,16 @@ export function FlightCard() {
   }, [stage]);
   if (!flight) return null;
 
-  const mission = missionById(flight.id);
-  const next = MISSIONS[MISSIONS.indexOf(mission) + 1];
+  const { hard } = flight;
+  const mission = versionOf(flight.id, hard);
+  const best = progress[hard ? 'hard' : 'best'][flight.id];
+  const name = hard ? `${mission.title}, hard` : mission.title;
+  const next = MISSIONS[MISSIONS.findIndex(({ id }) => id === flight.id) + 1];
+  const nextOpen = next !== undefined && isOpen(progress, next.id, hard);
+  const upgrade = UPGRADE_IDS.some((id) => canBuy(progress, id)) && (
+    <button type="button" className="offer" onClick={openHangar}>Upgrade ship</button>
+  );
+  const points = <p className="points">+{flight.points ?? 0} points</p>;
   const [title, text] = LOSSES[flight.loss ?? 'crash'];
   const { seconds = 0, stars = 1, previous } = flight;
   const goal = stars === 1 ? mission.silver : mission.gold;
@@ -53,8 +63,8 @@ export function FlightCard() {
     >
       {stage === 'briefing' && (
         <>
-          <h2>{mission.title}</h2>
-          <p>{mission.briefing}</p>
+          <h2>{name}</h2>
+          <p>{mission.briefing}{hard && ' The rings of light are smaller and the clock is shorter.'}</p>
           <p className="danger-text">{mission.danger}</p>
           <Controls />
           <div className="buttons">
@@ -81,8 +91,10 @@ export function FlightCard() {
         <>
           <h2>{title}</h2>
           <p>{text}</p>
+          {points}
           <div className="buttons">
             <button type="button" className="primary" ref={main} onClick={fly}>Try again</button>
+            {upgrade}
             <button type="button" onClick={chooseMission}>All missions</button>
           </div>
         </>
@@ -90,18 +102,28 @@ export function FlightCard() {
       {stage === 'won' && (
         <>
           <Stars count={stars} />
-          <h2>{mission.storm ? 'You are safe' : `${mission.title}: done`}</h2>
+          <h2>{mission.storm ? 'You are safe' : `${name}: done`}</h2>
           <p className="result">{seconds.toFixed(1)} s</p>
           <p>
             {previous !== undefined && seconds < previous && `New best, ${(previous - seconds).toFixed(1)} s faster. `}
             {previous !== undefined && seconds >= previous && best !== undefined && `Your best is ${best.toFixed(1)} s. `}
             {stars < 3 && `${stars === 1 ? 'Two' : 'Three'} stars need ${goal} s.`}
           </p>
-          {!saved && <p className="note">The browser did not allow this time to be saved.</p>}
+          {points}
+          {(flight.opened ?? []).length > 0 && (
+            <ul className="opened" aria-label="New">
+              {flight.opened?.map((text) => <li key={text}>{text}</li>)}
+            </ul>
+          )}
+          {!hard && next && !nextOpen && (
+            <p>{next.title} opens with {next.needs - totalStars(progress)} more {next.needs - totalStars(progress) === 1 ? 'star' : 'stars'}.</p>
+          )}
+          {!saved && <p className="note">The browser did not allow this to be saved.</p>}
           <div className="buttons">
-            {next && <button type="button" className="primary" ref={main} onClick={() => openMission(next.id)}>Next: {next.title}</button>}
-            <button type="button" className={next ? '' : 'primary'} ref={next ? undefined : main} onClick={fly}>Fly again</button>
-            <button type="button" onClick={next ? chooseMission : leaveFlight}>{next ? 'All missions' : 'Explore'}</button>
+            {nextOpen && <button type="button" className="primary" ref={main} onClick={() => openMission(next.id, hard)}>Next: {next.title}</button>}
+            <button type="button" className={nextOpen ? '' : 'primary'} ref={nextOpen ? undefined : main} onClick={fly}>Fly again</button>
+            {upgrade}
+            <button type="button" onClick={chooseMission}>All missions</button>
           </div>
         </>
       )}

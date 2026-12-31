@@ -4,16 +4,16 @@
 
 | Suite | Location | Covers |
 | --- | --- | --- |
-| Unit (Vitest) | `tests/unit` | Positions, velocities and rotation against Horizons, events against NASA and USNO, time scales, orbits, axial tilts, map scale, camera, view links, saved views, formatting, exposure, graphics settings, ring profile, texture checksums, solar record, flare timing, spot layout, Voyager 2 path against Horizons, flyby times, tour, guide steps, what earns each stamp, passport storage, telescope view, scroll sequence, plain wording against the data, flight physics, crashes, near misses, mission records, and every mission flown to the end by a perfect and by a slow automatic pilot |
-| Browser (Playwright) | `tests/e2e` | Every body, finder, time controls, date limits, map, eclipses, saving, link sharing, invalid links, missing or damaged data, graphics settings, missing maps, playing a flare, missing solar record, Voyager 2 views, tour, link and failed download, start screen, scroll sequence with and without motion, first-minute guide, collecting stamps and keeping them after a reload, performance read-out, missions: start, pause, crash, retry, winning with arrow keys, saved times and touch steering. Unexpected console errors fail the test |
+| Unit (Vitest) | `tests/unit` | Positions, velocities and rotation against Horizons, events against NASA and USNO, time scales, orbits, axial tilts, map scale, camera, view links, saved views, formatting, exposure, graphics settings, ring profile, texture checksums, solar record, flare timing, spot layout, Voyager 2 path against Horizons, flyby times, tour, guide steps, what earns each stamp, passport storage, telescope view, scroll sequence, plain wording against the data, flight physics, crashes, near misses, points, upgrades, unlocks, progress storage and its migration, armour, and every mission, normal and hard, flown to the end by a perfect and by a slow automatic pilot |
+| Browser (Playwright) | `tests/e2e` | Every body, finder, time controls, date limits, map, eclipses, saving, link sharing, invalid links, missing or damaged data, graphics settings, missing maps, playing a flare, missing solar record, Voyager 2 views, tour, link and failed download, start screen, scroll sequence with and without motion, first-minute guide, collecting stamps and keeping them after a reload, performance read-out, missions: start, pause, crash, retry, winning with arrow keys, saved times, closed missions, buying upgrades, paint, a hard mission and touch steering. Unexpected console errors fail the test |
 
 Reference data is in `tests/fixtures`. The data pipeline never reads it, so the checks are independent of it. Browser tests run against the production build and save screenshots in `test-results/`.
 
 `npm run check` uses the installed Chrome. `npm run test:browsers` runs the same tests in Firefox and WebKit, after `npx playwright install firefox webkit` once. WebKit is Safari's engine, not Safari itself.
 
-## Latest result: 2026-12-31, first missions
+## Latest result: 2026-12-31, ship upgrades
 
-192 unit tests and 30 Chrome tests pass, with lint, type check and production build. In WebKit 29 pass and one is skipped, because only Chromium lets a test read the clipboard. Every body, both eclipse types, the map and close-ups of Earth and Saturn, the whole Voyager 2 tour, the passport, the scroll sequence, a transit of Mercury and all six missions were reviewed by eye. Missions run at 60 fps on the development Mac at Retina resolution.
+219 unit tests and 32 Chrome tests pass, with lint, type check and production build. In WebKit 31 pass and one is skipped, because only Chromium lets a test read the clipboard. Every body, both eclipse types, the map and close-ups of Earth and Saturn, the whole Voyager 2 tour, the passport, the scroll sequence, a transit of Mercury, all six missions, the ship screen and its paints were reviewed by eye. Missions run at 60 fps on the development Mac at Retina resolution.
 
 Set `TUNE=1` when running `flight.test.ts` to print the time and shield of each automatic flight, for setting star times.
 

@@ -9,7 +9,11 @@ import { distance, length } from '../engines/coordinates/vec3';
 import { zoomBy } from '../engines/camera/orbitCamera';
 import { starsFor, type Loss, type Stars } from '../engines/flight/flight';
 import { missionById, MISSION_IDS, type MissionId } from '../engines/flight/missions';
-import { loadRecords, storeRecords, type Records } from '../engines/flight/records';
+import {
+  buy, isOpen, loadProgress, newlyOpen, paintOpen, recordFlight, storeProgress, versionOf, withSaved,
+  type Progress,
+} from '../engines/flight/progress';
+import { performanceOf, type PaintId, type UpgradeId } from '../engines/flight/upgrades';
 import { loadQuality, storeQuality, type Quality } from '../engines/rendering/quality';
 import {
   loadSavedViews,
@@ -20,6 +24,7 @@ import {
 import {
   chaseCraft,
   craftDistance,
+  enterHangar,
   enterMission,
   goTo,
   goToBody,
@@ -62,25 +67,34 @@ export type MissionView = 'craft' | 'planet' | 'journey';
 
 export interface FlightState {
   readonly id: MissionId;
+  readonly hard: boolean;
   readonly stage: 'briefing' | 'flying' | 'paused' | 'won' | 'lost';
   readonly loss?: Loss;
   readonly seconds?: number;
   readonly stars?: Stars;
   /** Best time before this flight. */
   readonly previous?: number;
+  readonly points?: number;
+  /** What this flight opened, in words. */
+  readonly opened?: readonly string[];
 }
 
 interface UiState {
   /** On `flight` without a `flight`, the player picks a mission. */
   screen: 'start' | 'explore' | 'flight';
   flight: FlightState | null;
-  records: Records;
-  recordsSaved: boolean;
+  /** The ship and its upgrades are on screen. Only without a `flight`. */
+  hangar: boolean;
+  progress: Progress;
+  progressSaved: boolean;
   muted: boolean;
   /** Opens the list, or the first mission for a new player. */
   playMissions: () => void;
   chooseMission: () => void;
-  openMission: (id: MissionId) => void;
+  openMission: (id: MissionId, hard?: boolean) => void;
+  openHangar: () => void;
+  buyUpgrade: (id: UpgradeId) => void;
+  setPaint: (id: PaintId) => void;
   /** Starts the attempt that the briefing prepared, or a fresh one. */
   fly: () => void;
   pauseFlight: (paused: boolean) => void;
@@ -191,12 +205,13 @@ export const useUiStore = create<UiState>()((set, get) => ({
   // A shared link goes straight to its view.
   screen: window.location.hash.length > 1 ? 'explore' : 'start',
   flight: null,
-  records: loadRecords(window.localStorage),
-  recordsSaved: true,
+  hangar: false,
+  progress: loadProgress(window.localStorage),
+  progressSaved: true,
   muted: loadMuted(),
   playMissions: () => {
     const [first] = MISSION_IDS;
-    if (Object.keys(get().records).length === 0) get().openMission(first);
+    if (Object.keys(get().progress.best).length === 0) get().openMission(first);
     else get().chooseMission();
   },
   chooseMission: () => {
@@ -206,13 +221,32 @@ export const useUiStore = create<UiState>()((set, get) => ({
     simulation.mapGoal = 0;
     const place = focus === CRAFT_ID ? 'earth' : focus;
     goToBody(simulation, place, prefersReducedMotion());
-    set({ screen: 'flight', flight: null, panel: null, map: false, focus: place });
+    set({ screen: 'flight', flight: null, hangar: false, panel: null, map: false, focus: place });
   },
-  openMission: (id) => {
-    const mission = missionById(id);
-    enterMission(simulation, mission);
+  openHangar: () => {
+    const mission = missionById('first-flight');
+    enterHangar(simulation, mission, performanceOf(get().progress.levels));
     set({
-      screen: 'flight', flight: { id, stage: 'briefing' }, focus: mission.body,
+      screen: 'flight', flight: null, hangar: true, focus: mission.body,
+      panel: null, map: false, tour: null, message: '', live: false, atTimeLimit: false,
+    });
+  },
+  buyUpgrade: (id) => {
+    const progress = buy(withSaved(window.localStorage, get().progress), id);
+    set({ progress, progressSaved: storeProgress(window.localStorage, progress) });
+  },
+  setPaint: (paint) => {
+    const mine = withSaved(window.localStorage, get().progress);
+    if (!paintOpen(mine, paint)) return;
+    const progress = { ...mine, paint };
+    set({ progress, progressSaved: storeProgress(window.localStorage, progress) });
+  },
+  openMission: (id, hard = false) => {
+    if (!isOpen(get().progress, id, hard)) return;
+    const mission = versionOf(id, hard);
+    enterMission(simulation, mission, performanceOf(get().progress.levels));
+    set({
+      screen: 'flight', flight: { id, hard, stage: 'briefing' }, hangar: false, focus: mission.body,
       panel: null, map: false, tour: null, message: '', live: false, atTimeLimit: false,
     });
   },
@@ -222,9 +256,11 @@ export const useUiStore = create<UiState>()((set, get) => ({
     const pilot =
       flight.stage === 'briefing' && simulation.pilot
         ? simulation.pilot
-        : enterMission(simulation, missionById(flight.id));
+        : enterMission(
+            simulation, versionOf(flight.id, flight.hard), performanceOf(get().progress.levels),
+          );
     pilot.running = true;
-    set({ flight: { id: flight.id, stage: 'flying' } });
+    set({ flight: { id: flight.id, hard: flight.hard, stage: 'flying' } });
   },
   pauseFlight: (paused) => {
     const { flight } = get();
@@ -233,24 +269,25 @@ export const useUiStore = create<UiState>()((set, get) => ({
     set({ flight: { ...flight, stage: paused ? 'paused' : 'flying' } });
   },
   endFlight: () => {
-    const { flight, records } = get();
+    const { flight } = get();
     const result = simulation.pilot?.flight;
     if (!flight || !result) return;
-    const { id } = flight;
-    if (result.phase === 'lost') {
-      set({ flight: { id, stage: 'lost', ...(result.loss && { loss: result.loss }) } });
-      return;
-    }
-    const seconds = result.elapsed;
-    const previous = records[id];
-    const next = { ...records, [id]: Math.min(seconds, previous ?? Infinity) };
+    const { id, hard } = flight;
+    const before = withSaved(window.localStorage, get().progress);
+    const { progress, points } = recordFlight(before, id, hard, result);
+    const previous = before[hard ? 'hard' : 'best'][id];
+    const opened = newlyOpen(before, progress);
     set({
-      flight: {
-        id, stage: 'won', seconds, stars: starsFor(result.spec, seconds), ...(previous !== undefined && { previous }),
-      },
-      records: next,
-      // If the browser refuses, the times last until the page closes; the result says so.
-      recordsSaved: storeRecords(window.localStorage, next),
+      flight:
+        result.phase === 'lost'
+          ? { id, hard, stage: 'lost', points, ...(result.loss && { loss: result.loss }) }
+          : {
+              id, hard, stage: 'won', points, opened, seconds: result.elapsed,
+              stars: starsFor(result.spec, result.elapsed), ...(previous !== undefined && { previous }),
+            },
+      progress,
+      // If the browser refuses, progress lasts until the page closes; the result says so.
+      progressSaved: storeProgress(window.localStorage, progress),
     });
   },
   leaveFlight: () => {

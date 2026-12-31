@@ -5,8 +5,8 @@ import {
   autopilot, gravity, heightRatio, hidesEarth, inShadow, NO_CONTROLS, ringTransmission, starsFor, stepFlight,
   type Controls, type Flight,
 } from '../../src/engines/flight/flight';
-import { MISSION_IDS, MISSIONS, missionById, startMission, type Mission } from '../../src/engines/flight/missions';
-import { loadRecords, starsOf, storeRecords, totalStars } from '../../src/engines/flight/records';
+import { hardVersion, MISSIONS, missionById, startMission, type Mission } from '../../src/engines/flight/missions';
+import { performanceOf, STOCK } from '../../src/engines/flight/upgrades';
 import { utcMsToJdTdb } from '../../src/engines/time/time';
 import { testEphemeris } from './testEphemeris';
 
@@ -17,9 +17,9 @@ const begin = (id: Mission['id']) => {
   return { mission, states, flight: startMission(mission, states) };
 };
 const isOver = (flight: Flight) => flight.phase === 'won' || flight.phase === 'lost';
-const fly = (mission: Mission, steer: (flight: Flight) => Controls, frame = 1 / 60) => {
+const fly = (mission: Mission, steer: (flight: Flight) => Controls, frame = 1 / 60, ship = STOCK) => {
   const states = statesOf(mission);
-  const flight = startMission(mission, states);
+  const flight = startMission(mission, states, ship);
   let hidden = false;
   while (!isOver(flight)) {
     stepFlight(flight, steer(flight), states, frame);
@@ -37,6 +37,7 @@ const slowPilot = (boost: boolean) => {
     return { ...rest, yaw: key(yaw), pitch: key(pitch) };
   };
 };
+const FULL = performanceOf({ engine: 3, battery: 3, steering: 3, armour: 3 });
 const report = (name: string, { flight }: { flight: Flight }) => {
   if (process.env['TUNE']) console.log(flight.spec.id, name, flight.phase, flight.loss ?? '', `${flight.nextGate}/${flight.gates.length}`, flight.elapsed.toFixed(1), 'shield', flight.shield.toFixed(2));
 };
@@ -58,6 +59,20 @@ describe('missions', () => {
   it.each(MISSIONS)('$title is lost without steering', (mission) => {
     const { flight } = fly(mission, () => NO_CONTROLS);
     expect(flight.phase).toBe('lost');
+  });
+
+  it.each(MISSIONS)('$title, hard, earns three stars with a full ship', (mission) => {
+    const hard = hardVersion(mission);
+    const { flight } = fly(hard, (f) => autopilot(f, true), 1 / 60, FULL);
+    expect(flight.phase).toBe('won');
+    expect(starsFor(hard, flight.elapsed)).toBe(3);
+  });
+
+  it.each(MISSIONS)('$title is faster with upgrades', (mission) => {
+    const stock = fly(mission, (f) => autopilot(f, true)).flight;
+    const full = fly(mission, (f) => autopilot(f, true), 1 / 60, FULL).flight;
+    expect(full.phase).toBe('won');
+    expect(full.elapsed).toBeLessThan(stock.elapsed * 0.95);
   });
 
   it('gives the same flight at any frame rate', () => {
@@ -195,36 +210,61 @@ describe('flight physics', () => {
   });
 });
 
-describe('records', () => {
-  const memory = (initial?: string) => {
-    let value = initial ?? null;
-    return { getItem: () => value, setItem: (_: string, next: string) => { value = next; } };
+describe('upgrades', () => {
+  const ready = (id: Mission['id'], armour: number) => {
+    const { mission, states } = begin(id);
+    const ship = performanceOf({ engine: 0, battery: 0, steering: 0, armour });
+    const flight = startMission(mission, states, ship);
+    stepFlight(flight, NO_CONTROLS, states, 3.01);
+    return { flight, states };
   };
 
-  it('keeps the best time of each mission', () => {
-    const store = memory();
-    expect(storeRecords(store, { 'first-flight': 30 })).toBe(true);
-    storeRecords(store, { 'first-flight': 40, 'far-side': 45 });
-    const records = loadRecords(store);
-    expect(records).toEqual({ 'first-flight': 30, 'far-side': 45 });
-    expect(starsOf(records, 'first-flight')).toBe(3);
-    expect(starsOf(records, 'jupiter-run')).toBe(0);
-    expect(totalStars(records)).toBe(5);
+  it('armour takes one rock per level, and one rock costs only one', () => {
+    const { flight, states } = ready('broken-moon', 1);
+    const [first, second] = flight.rocks;
+    if (!first || !second) throw new Error('No rocks');
+    flight.position = first.position;
+    stepFlight(flight, NO_CONTROLS, states, 0.1);
+    expect(flight.phase).toBe('flying');
+    expect(flight.armour).toBe(0);
+    expect(flight.nearMisses).toBe(0);
+    flight.position = second.position;
+    stepFlight(flight, NO_CONTROLS, states, 0.05);
+    expect(flight.loss).toBe('rock');
   });
 
-  it('ignores damaged data and never overwrites a newer version', () => {
-    expect(loadRecords(memory('{oops'))).toEqual({});
-    expect(loadRecords(memory('{"version":1,"best":{"first-flight":-3,"far-side":"x","other":5}}'))).toEqual({});
-    const newer = memory('{"version":2,"best":{}}');
-    expect(storeRecords(newer, { 'first-flight': 30 })).toBe(false);
-    expect(newer.getItem()).toBe('{"version":2,"best":{}}');
+  it('armour does not help against the ground', () => {
+    const { flight, states } = ready('first-flight', 3);
+    flight.position = scale(normalize(flight.position), BODIES.earth.radiusKm * 0.99);
+    stepFlight(flight, NO_CONTROLS, states, 0.05);
+    expect(flight.loss).toBe('crash');
   });
 
-  it('has star times in the right order', () => {
-    expect(new Set(MISSION_IDS).size).toBe(MISSIONS.length);
-    for (const { gold, silver, limit } of MISSIONS) {
-      expect(gold).toBeLessThan(silver);
-      expect(silver).toBeLessThan(limit);
-    }
+  it('counts a gap when the armour smashed through beside it', () => {
+    const { flight, states } = ready('ring-dive', 1);
+    flight.nextGate = 1;
+    const gate = flight.gates[1];
+    if (!gate) throw new Error('No gate');
+    // Three gate radii inwards is the thick B ring.
+    const inwards = scale(normalize(gate.position), length(gate.position) - 3 * gate.radiusKm);
+    flight.position = add(inwards, scale(flight.pole, 60));
+    flight.forward = scale(flight.pole, -1);
+    flight.up = normalize(gate.position);
+    flight.velocity = scale(flight.pole, -30);
+    stepFlight(flight, NO_CONTROLS, states, 0.1);
+    expect(flight.armour).toBe(0);
+    expect(flight.nextGate).toBe(2);
+  });
+
+  it('the storm mission ends as a win for a ship that waits in the shadow', () => {
+    const { flight, states } = ready('solar-storm', 0);
+    const last = flight.gates.at(-1);
+    if (!last) throw new Error('No gate');
+    flight.elapsed = flight.spec.limit - 0.02;
+    flight.position = scale(last.position, 0.95);
+    stepFlight(flight, NO_CONTROLS, states, 0.1);
+    expect(flight.phase).toBe('won');
+    expect(flight.elapsed).toBe(flight.spec.limit);
+    expect(starsFor(flight.spec, flight.elapsed)).toBe(1);
   });
 });

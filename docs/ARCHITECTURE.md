@@ -74,6 +74,9 @@ To add a body, add a series to the pipeline and an entry to `BODY_IDS`.
 - `flight.events` is a queue. `FlightHud` empties it once per frame to play sounds and end the flight. It also writes keys and drags into `pilot.controls`.
 - `FlightView` draws the ship, gates, rocks and explosion. The ship reflects a small generated environment (`environment.ts`), turned so that the planet is below.
 - `autopilot` exists for tests only.
+- `upgrades.ts` turns upgrade levels into a `Performance`, which `createFlight` takes. A flight never reads saved progress.
+- `progress.ts` holds points, stars, unlocks and storage as pure functions on one `Progress` object. Points spent are derived from the levels, so they cannot disagree. Format version 2, under `infinity.flights`; version 1 is migrated, and a newer version is never overwritten. Before saving, progress is merged with what another tab saved.
+- `enterHangar` shows the ship through a pilot that does not run, with `showcase` set.
 
 ## Events
 
