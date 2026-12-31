@@ -178,24 +178,56 @@ select {
 
 .side a { color: var(--cyan); }
 
-/* Start screen */
-.start {
-  position: absolute;
-  left: clamp(1.5rem, 8vw, 8rem);
-  top: 50%;
-  translate: 0 -50%;
+/* Start screen: a page that scrolls over the live scene. */
+.start { position: absolute; inset: 0; overflow-y: auto; scrollbar-width: none; }
+.start:focus-visible { outline: none; }
+.start section {
+  min-height: 100dvh;
   width: min(26rem, calc(100vw - 3rem));
+  margin-left: clamp(1.5rem, 8vw, 8rem);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+/* Room to travel between two texts. */
+.start section + section { margin-top: 70dvh; }
+.start h1 { font-size: clamp(2.5rem, 5vw, 4rem); line-height: 1.1; letter-spacing: 0.18em; }
+.start h2 { font-size: clamp(2rem, 3.4vw, 2.75rem); text-wrap: balance; }
+.start p { margin-top: 0.75rem; font-size: 1.25rem; }
+.start section { text-shadow: 0 0 12px var(--ink), 0 0 4px var(--ink); }
+.start button { text-shadow: none; }
+.start [role='alert'] { font-size: 1rem; color: var(--amber); }
+.more { margin-top: 1.75rem; padding: 0.5rem 0; align-self: start; color: var(--text-muted); font-size: 1.0625rem; }
+.more::after { content: '↓'; margin-left: 0.6rem; }
+.more:hover { color: var(--cyan); }
+.start-bar {
+  position: absolute;
+  inset: auto var(--edge) var(--edge);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-left: calc(clamp(1.5rem, 8vw, 8rem) - var(--edge));
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+  opacity: 0;
+  transition: opacity 0.3s;
   pointer-events: none;
 }
-.start h1 { font-size: clamp(2.5rem, 5vw, 4rem); line-height: 1.1; letter-spacing: 0.18em; }
-.start p { margin-top: 0.75rem; font-size: 1.25rem; }
-.start [role='alert'] { font-size: 1rem; color: var(--amber); }
+.start-bar[data-shown='true'] { opacity: 1; }
+.start-bar button {
+  padding: 0.6rem 1.1rem;
+  color: var(--text);
+  background: rgb(5 6 7 / 0.7);
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  pointer-events: auto;
+}
+.start-bar button:hover { border-color: var(--cyan); }
 .choices { display: grid; gap: 0.75rem; margin-top: 2.5rem; }
 .choices button {
   display: grid;
   padding: 0.9rem 1.25rem;
   text-align: left;
-  pointer-events: auto;
   background: rgb(5 6 7 / 0.7);
   border: 1px solid var(--text-muted);
   border-radius: 6px;

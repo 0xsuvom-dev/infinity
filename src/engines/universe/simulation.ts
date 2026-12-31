@@ -6,6 +6,7 @@ import {
   ARRIVAL_DISTANCE_RADII,
   cameraPosition,
   createOrbitCamera,
+  daylightYaw,
   rotateBy,
   smoothstep,
   travelTo,
@@ -19,6 +20,7 @@ import { add, dot, length, normalize, scale, subtract, type Vec3 } from '../coor
 import { CRAFT_ID, type FocusId } from '../missions/craft';
 import type { Trajectory } from '../missions/trajectory';
 import { FrameStats } from '../performance/frameStats';
+import { createJourney, type Journey } from './journey';
 import { advanceTime, clampToSupportedRange, utcMsToJdTdb } from '../time/time';
 
 const MAP_BLEND_SECONDS = 1.6;
@@ -49,6 +51,8 @@ export interface Simulation {
   display: Display;
   camera: OrbitCamera;
   cameraPosition: Vec3;
+  /** The scroll sequence of the start screen. */
+  journey: Journey;
   frameStats: FrameStats;
   drawCalls: number;
   triangles: number;
@@ -78,6 +82,7 @@ export function createSimulation(ephemeris: Ephemeris, utcMs: number): Simulatio
     display,
     camera,
     cameraPosition: cameraPosition(camera, display.positions),
+    journey: createJourney(),
     frameStats: new FrameStats(),
     drawCalls: 0,
     triangles: 0,
@@ -99,11 +104,6 @@ export function stateOf(sim: Simulation, id: FocusId): State {
 
 export function arrivalDistance(sim: Simulation, focus: FocusId): number {
   return displayRadii(sim.mapGoal)[focus] * ARRIVAL_DISTANCE_RADII;
-}
-
-/** Camera yaw that shows a body's sunlit side with the terminator in view. */
-function daylightYaw(position: Vec3): number {
-  return Math.atan2(-position[1], -position[0]) + 1;
 }
 
 /** Goes to a body at a comfortable distance, on its day side. */

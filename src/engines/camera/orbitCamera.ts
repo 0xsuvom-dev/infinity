@@ -88,6 +88,11 @@ export function rotateBy(camera: OrbitCamera, yaw: number, pitch: number): void 
   );
 }
 
+/** Camera yaw that shows a body's sunlit side with the terminator in view. */
+export function daylightYaw(position: Vec3): number {
+  return Math.atan2(-position[1], -position[0]) + 1;
+}
+
 export function cameraPosition(camera: OrbitCamera, positions: Positions): Vec3 {
   return add(lookAtPoint(camera, positions), scale(viewOffset(camera), camera.distanceKm));
 }

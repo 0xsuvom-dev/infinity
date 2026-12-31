@@ -30,7 +30,7 @@ const centerPixel = async (page: Page): Promise<number[]> => {
 const explore = async (page: Page, path = '/') => {
   await page.addInitScript(() => window.localStorage.setItem('infinity.guide', 'done'));
   await page.goto(path);
-  if (path === '/') await page.getByRole('button', { name: 'Explore freely' }).click();
+  if (path === '/') await page.getByRole('button', { name: 'Explore freely' }).first().click();
   await expect(destination(page, 'Earth')).toBeVisible();
 };
 const openMenu = async (page: Page, item: string) => {
@@ -182,7 +182,7 @@ test.describe('explorer', () => {
     await page.getByLabel('Name for the current view').fill('Giant');
     await page.getByRole('button', { name: 'Save', exact: true }).click();
     await page.reload();
-    await page.getByRole('button', { name: 'Explore freely' }).click();
+    await page.getByRole('button', { name: 'Explore freely' }).first().click();
     await openMenu(page, 'Saved views');
     await page.getByRole('button', { name: /^Giant/ }).click();
     await expect(destination(page, 'Jupiter')).toHaveAttribute('aria-current', 'location');
@@ -231,7 +231,7 @@ test('changes and keeps graphics settings', async ({ page }) => {
   await page.getByLabel('Atmosphere').selectOption('Off');
   await expect(page.getByText('Custom settings')).toBeVisible();
   await page.reload();
-  await page.getByRole('button', { name: 'Explore freely' }).click();
+  await page.getByRole('button', { name: 'Explore freely' }).first().click();
   await openMenu(page, 'Picture quality');
   await expect(page.getByLabel('Atmosphere')).toHaveValue('0');
   await expect(page.getByLabel('Resolution limit')).toHaveValue('1');
@@ -274,11 +274,11 @@ test('explains an invalid link', async ({ page }) => {
 test('explains missing or damaged position data', async ({ page }) => {
   await page.route('**/*.bin', (route) => route.fulfill({ status: 503 }));
   await page.goto('/');
-  await expect(page.getByRole('alert')).toContainText('could not be loaded');
+  await expect(page.getByRole('alert').first()).toContainText('could not be loaded');
   await page.unroute('**/*.bin');
   await page.route('**/*.bin', (route) => route.fulfill({ body: Buffer.alloc(1_144_932) }));
   await page.getByRole('button', { name: 'Reload' }).click();
-  await expect(page.getByRole('alert')).toContainText('could not be loaded');
+  await expect(page.getByRole('alert').first()).toContainText('could not be loaded');
 });
 
 test('flies with Voyager 2', async ({ page }, info) => {
@@ -333,9 +333,9 @@ test('says when the Voyager 2 path cannot be loaded', async ({ page }) => {
 
 test('starts with two choices and guides the first minute', async ({ page }) => {
   await page.goto('/');
-  await expect(page.getByRole('button', { name: 'Fly with Voyager 2' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Fly with Voyager 2' }).first()).toBeVisible();
   await expect(page.getByRole('navigation')).toBeHidden();
-  await page.getByRole('button', { name: 'Explore freely' }).click();
+  await page.getByRole('button', { name: 'Explore freely' }).first().click();
   const guide = page.getByRole('region', { name: 'Guide' });
   await expect(guide).toContainText('Drag to look around');
   // Doing something else does not skip ahead.
@@ -353,7 +353,7 @@ test('starts with two choices and guides the first minute', async ({ page }) => 
   await expect(guide).toBeHidden();
 
   await openMenu(page, 'Start screen');
-  await page.getByRole('button', { name: 'Explore freely' }).click();
+  await page.getByRole('button', { name: 'Explore freely' }).first().click();
   await expect(guide).toBeHidden();
   await openMenu(page, 'How to move');
   await expect(guide).toContainText('Drag to look around');
@@ -363,10 +363,10 @@ test('starts with two choices and guides the first minute', async ({ page }) => 
 test('starts the tour from the start screen, or says why not', async ({ page }) => {
   await page.route('**/data/missions/**', (route) => route.abort());
   await page.goto('/');
-  await page.getByRole('button', { name: 'Fly with Voyager 2' }).click();
-  await expect(page.getByRole('alert')).toContainText('could not be loaded');
+  await page.getByRole('button', { name: 'Fly with Voyager 2' }).first().click();
+  await expect(page.getByRole('alert').first()).toContainText('could not be loaded');
   await page.unroute('**/data/missions/**');
-  await page.getByRole('button', { name: 'Fly with Voyager 2' }).click();
+  await page.getByRole('button', { name: 'Fly with Voyager 2' }).first().click();
   await expect(page.locator('.caption')).toContainText('Launch');
   await expect(page.getByRole('navigation')).toBeHidden();
 });
@@ -387,7 +387,7 @@ test('collects stamps in the passport and keeps them', async ({ page }, info) =>
   await expect(page.getByText(/^New stamps?: .*Lunar eclipse/)).toBeVisible({ timeout: 15_000 });
 
   await page.reload();
-  await page.getByRole('button', { name: 'Explore freely' }).click();
+  await page.getByRole('button', { name: 'Explore freely' }).first().click();
   await page.getByRole('button', { name: /^Passport/ }).click();
   await expect(passport.getByRole('button', { name: 'Lunar eclipse, stamped' })).toBeVisible();
   await passport.getByRole('button', { name: 'City lights, not stamped yet' }).click();
@@ -395,5 +395,43 @@ test('collects stamps in the passport and keeps them', async ({ page }, info) =>
   await passport.getByRole('button', { name: 'Uranus flyby, not stamped yet' }).click();
   await passport.getByRole('button', { name: 'Take me there' }).click();
   await expect(page.getByText(/^New stamps?: .*Uranus flyby/)).toBeVisible({ timeout: 15_000 });
+  expect(errors).toEqual([]);
+});
+
+test('scrolls from Earth out to the whole Solar System', async ({ page }, info) => {
+  await page.goto('/');
+  const start = page.getByRole('region', { name: 'Start' });
+  const scrollTo = async (stop: number, name: string) => {
+    await start.evaluate((e, part) => e.scrollTo(0, (e.scrollHeight - e.clientHeight) * part), stop / 5);
+    await expect(start).toHaveAttribute('data-stop', name);
+  };
+  // The page has focus, so the keyboard scrolls it.
+  await page.keyboard.press('PageDown');
+  await expect.poll(() => start.evaluate((e) => e.scrollTop)).toBeGreaterThan(100);
+
+  await scrollTo(2, 'moon');
+  await expect(page.getByText(/^You are 1,[34]\d\d,\d00 km from Earth$/)).toBeVisible({ timeout: 10_000 });
+  await scrollTo(4, 'planets');
+  await expect(page.getByText(/^You are 1[23]\.\d+ billion km from Earth$/)).toBeVisible({ timeout: 10_000 });
+  await expect(page.locator('.label', { hasText: 'Neptune' })).toBeVisible();
+  await page.screenshot({ path: info.outputPath('journey-planets.png') });
+
+  await scrollTo(5, 'saturn');
+  await start.getByRole('button', { name: 'Explore freely' }).last().click();
+  await expect(destination(page, 'Saturn')).toHaveAttribute('aria-current', /.+/);
+
+  await openMenu(page, 'Start screen');
+  await scrollTo(3, 'sun');
+  await page.getByRole('button', { name: 'Skip to the game' }).click();
+  await expect(destination(page, 'Earth')).toHaveAttribute('aria-current', /.+/);
+  expect(errors).toEqual([]);
+});
+
+test('cuts between views instead of flying when motion is reduced', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/');
+  const start = page.getByRole('region', { name: 'Start' });
+  await start.evaluate((e) => e.scrollTo(0, ((e.scrollHeight - e.clientHeight) * 1.7) / 5));
+  await expect(page.getByText(/^You are 1,[34]\d\d,\d00 km from Earth$/)).toBeVisible({ timeout: 1500 });
   expect(errors).toEqual([]);
 });

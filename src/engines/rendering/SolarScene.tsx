@@ -15,6 +15,7 @@ import { orientation } from '../astronomy/orientation';
 import { smoothstep, viewOffset } from '../camera/orbitCamera';
 import { toRenderSpace } from '../coordinates/renderFrame';
 import { length, ZERO } from '../coordinates/vec3';
+import { createJourney, stepJourney } from '../universe/journey';
 import {
   goToBody,
   simulation,
@@ -59,6 +60,7 @@ export function SolarScene() {
   const meshes = useRef(new Map<BodyId, Mesh>());
   const light = useRef<PointLight>(null);
   const shift = useRef(useUiStore.getState().screen === 'start' ? START_SHIFT : 0);
+  const lower = useRef(0);
   const exposure = useRef<number | undefined>(undefined);
   const steps = useUiStore((s) => s.quality.atmosphereSteps);
 
@@ -97,8 +99,13 @@ export function SolarScene() {
   useFrame(({ camera, gl, size }, delta) => {
     const ui = useUiStore.getState();
     const atStart = ui.screen === 'start';
-    if (atStart && !prefersReducedMotion()) turnCamera(START_TURN_RATE * Math.min(delta, 0.1), 0);
+    const { journey } = simulation;
+    if (atStart && !journey.start && !prefersReducedMotion()) {
+      turnCamera(START_TURN_RATE * Math.min(delta, 0.1), 0);
+    }
     if (stepSimulation(simulation, delta, currentRate(ui))) ui.stopAtTimeLimit();
+    if (atStart) stepJourney(simulation, Math.min(delta, 0.1), prefersReducedMotion());
+    else if (journey.start) simulation.journey = createJourney();
     ui.followTour();
     if (telescopeLostSun(simulation)) {
       goToBody(simulation, simulation.camera.focus, prefersReducedMotion());
@@ -172,10 +179,13 @@ export function SolarScene() {
     const ease = prefersReducedMotion() ? 1 : 1 - Math.exp(-delta / SHIFT_SECONDS);
     shift.current += (shiftGoal - shift.current) * ease;
     if (Math.abs(shift.current - shiftGoal) < 1e-4) shift.current = shiftGoal;
+    // The sequence sets this directly while it runs. Afterwards it eases back to the middle.
+    if (atStart) lower.current = simulation.journey.lower;
+    else lower.current *= 1 - ease;
     const { width, height } = size;
     (camera as PerspectiveCamera).zoom = simulation.camera.magnification;
-    (camera as PerspectiveCamera).setViewOffset(width, height, -shift.current * width, 0, width, height);
-    updateLabels(simulation, camera as PerspectiveCamera, size.width, size.height, ui.panel !== null);
+    (camera as PerspectiveCamera).setViewOffset(width, height, -shift.current * width, -lower.current * height, width, height);
+    updateLabels(simulation, camera as PerspectiveCamera, size.width, size.height, atStart ? 'start' : ui.panel === null ? 'clear' : 'panel');
 
     simulation.frameStats.record(delta * 1000);
     // Counters of the previous frame, summed over the scene and every effect pass.

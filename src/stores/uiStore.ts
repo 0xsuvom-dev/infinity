@@ -201,7 +201,13 @@ export const useUiStore = create<UiState>()((set, get) => ({
     }
   },
   passportSaved: true,
-  explore: () => set({ screen: 'explore' }),
+  explore: () => {
+    const { journey, camera } = simulation;
+    // Stay near the place in view. From between the planets, start at Earth.
+    const focus = camera.focus === 'saturn' ? 'saturn' : 'earth';
+    if (journey.start) goToBody(simulation, focus, prefersReducedMotion());
+    set({ screen: 'explore', focus });
+  },
   showStart: () => {
     get().returnToNow();
     if (get().map) get().toggleMap();

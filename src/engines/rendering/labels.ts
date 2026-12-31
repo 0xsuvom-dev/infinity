@@ -26,6 +26,10 @@ interface Projection {
   clearOfMenus: boolean;
 }
 
+/** What covers the view: the start screen's text, only the usual controls, or a panel as well. */
+export type Cover = 'start' | 'clear' | 'panel';
+const START_TEXT_WIDTH = 0.42;
+
 const point = new Vector3();
 
 export function updateLabels(
@@ -33,9 +37,9 @@ export function updateLabels(
   camera: PerspectiveCamera,
   width: number,
   height: number,
-  sideOpen: boolean,
+  cover: Cover,
 ): void {
-  const right = sideOpen ? width - MENU.sideWidth : width;
+  const right = cover === 'panel' ? width - MENU.sideWidth : width;
   const pixelsPerRadian = (height / 2 / Math.tan((camera.fov * Math.PI) / 360)) * camera.zoom;
   const ids: readonly FocusId[] = sim.craft ? [...BODY_IDS, CRAFT_ID] : BODY_IDS;
   if (!sim.craft) labelElements.get(CRAFT_ID)?.style.setProperty('visibility', 'hidden');
@@ -54,11 +58,12 @@ export function updateLabels(
       radiusPx: (sim.display.radii[id] / distanceKm) * pixelsPerRadian,
       distanceKm,
       onScreen: inFront && x > 0 && x < width && y > 0 && y < height,
-      clearOfMenus:
+      clearOfMenus: cover === 'start' ? x > width * START_TEXT_WIDTH : (
         x < right &&
         (y > MENU.titleHeight || x > MENU.titleWidth) &&
         y < height - MENU.rowHeight &&
-        (y < height - MENU.cardHeight || (x > MENU.cardWidth && x < width - MENU.cardWidth)),
+        (y < height - MENU.cardHeight || (x > MENU.cardWidth && x < width - MENU.cardWidth))
+      ),
     };
   });
 
