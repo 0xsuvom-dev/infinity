@@ -26,7 +26,7 @@ export function Orbits() {
     const result = new BufferGeometry();
     const colors = new Float32Array(vertices * 4);
     ORBITING.forEach((id, body) => {
-      const { r, g, b } = new Color(BODIES[id].placeholderColor);
+      const { r, g, b } = new Color(BODIES[id].color);
       for (let i = 0; i < POINTS * 2; i++) colors.set([r, g, b, 1], (body * POINTS * 2 + i) * 4);
     });
     result.setAttribute('position', new BufferAttribute(new Float32Array(vertices * 3), 3));

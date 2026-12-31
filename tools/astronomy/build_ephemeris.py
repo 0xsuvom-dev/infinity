@@ -151,22 +151,20 @@ def read_kernel_values(text: str) -> dict[str, list[float]]:
     return values
 
 
-def pole_nutation(pck: dict, naif_id: int) -> list[list[float]]:
-    """Periodic pole terms: [RA amplitude, Dec amplitude, angle, angle rate per century], degrees.
+def nutation(pck: dict, naif_id: int) -> list[list[float]]:
+    """Periodic terms: [RA, Dec and prime meridian amplitudes, angle, rate per century], degrees.
 
-    SPICE defines RA += a sin(angle) and Dec += d cos(angle).
+    SPICE defines RA += a sin(angle), Dec += d cos(angle) and W += w sin(angle).
     """
-    ra = pck.get(f"BODY{naif_id}_NUT_PREC_RA", [])
-    dec = pck.get(f"BODY{naif_id}_NUT_PREC_DEC", [])
+    ra, dec, pm = (pck.get(f"BODY{naif_id}_NUT_PREC_{key}", []) for key in ("RA", "DEC", "PM"))
     system = naif_id // 100
     angles = pck.get(f"BODY{system}_NUT_PREC_ANGLES", [])
     stride = int(pck.get(f"BODY{system}_MAX_PHASE_DEGREE", [1])[0]) + 1
     terms = []
-    for i in range(max(len(ra), len(dec))):
-        a = ra[i] if i < len(ra) else 0.0
-        d = dec[i] if i < len(dec) else 0.0
-        if abs(a) > 0.001 or abs(d) > 0.001:
-            terms.append([a, d, *angles[i * stride : i * stride + 2]])
+    for i in range(max(len(ra), len(dec), len(pm))):
+        amplitudes = [series[i] if i < len(series) else 0.0 for series in (ra, dec, pm)]
+        if max(map(abs, amplitudes)) > 0.001:
+            terms.append([*amplitudes, *angles[i * stride : i * stride + 2]])
     return terms
 
 
@@ -184,9 +182,10 @@ def build_physical() -> dict:
             # Degrees at J2000, and degrees per Julian century.
             "poleRaDeg": pck[f"BODY{naif_id}_POLE_RA"][:2],
             "poleDecDeg": pck[f"BODY{naif_id}_POLE_DEC"][:2],
-            "poleNutation": pole_nutation(pck, naif_id),
-            # Degrees per day; negative is retrograde.
-            "rotationDegPerDay": pck[f"BODY{naif_id}_PM"][1],
+            "nutation": nutation(pck, naif_id),
+            # Prime meridian at J2000 in degrees, then degrees per day (negative is retrograde)
+            # and degrees per day squared.
+            "primeMeridianDeg": pck[f"BODY{naif_id}_PM"][:3],
         }
     return {"sources": ["pck00011.tpc", "gm_de440.tpc"], "bodies": bodies}
 

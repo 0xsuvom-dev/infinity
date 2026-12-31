@@ -9,6 +9,7 @@ import {
   formatPeriod,
   formatRatio,
 } from '../utilities/format';
+import { APPEARANCE } from './appearance';
 import { LiveValue } from './LiveValue';
 
 const focused = () => simulation.states[simulation.camera.focus];
@@ -31,16 +32,16 @@ function EarthComparison({ id }: { id: BodyId }) {
   const ratio = BODIES[id].radiusKm / BODIES.earth.radiusKm;
   const bodyRadius = DIAGRAM_RADIUS * Math.min(1, ratio);
   const earthRadius = DIAGRAM_RADIUS * Math.min(1, 1 / ratio);
-  const { name, massKg, placeholderColor } = BODIES[id];
+  const { name, massKg, color } = BODIES[id];
   return (
     <figure className="comparison">
       <svg viewBox="0 0 160 72" aria-hidden="true">
-        <circle cx={DIAGRAM_RADIUS + 2} cy="36" r={bodyRadius} fill={placeholderColor} />
+        <circle cx={DIAGRAM_RADIUS + 2} cy="36" r={bodyRadius} fill={color} />
         <circle
           cx={DIAGRAM_RADIUS * 3 + 14}
           cy="36"
           r={Math.max(earthRadius, 0.4)}
-          fill={BODIES.earth.placeholderColor}
+          fill={BODIES.earth.color}
         />
       </svg>
       <figcaption>
@@ -95,6 +96,8 @@ export function InfoPanel({ id }: { id: BodyId }) {
           <dd>{body.atmosphere}</dd>
         </div>
       </dl>
+      <h3>What you see</h3>
+      <p className="note">{APPEARANCE[id]}</p>
       {id !== 'earth' && <EarthComparison id={id} />}
     </section>
   );

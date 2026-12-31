@@ -5,7 +5,7 @@ export default defineConfig({
   plugins: [react()],
   build: {
     // three.js alone is larger than Vite's default 500 kB warning threshold.
-    chunkSizeWarningLimit: 1200,
+    chunkSizeWarningLimit: 1300,
   },
   test: {
     environment: 'node',

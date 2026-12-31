@@ -4,12 +4,14 @@ import { describe, expect, it } from 'vitest';
 import { BODIES, BODY_IDS, type BodyId } from '../../src/engines/astronomy/bodies';
 import { manifest } from '../../src/engines/astronomy/ephemeris';
 import { writeOsculatingOrbit } from '../../src/engines/astronomy/orbits';
-import { northPole } from '../../src/engines/astronomy/orientation';
-import { distance, dot, length, type Vec3 } from '../../src/engines/coordinates/vec3';
+import { orientation } from '../../src/engines/astronomy/orientation';
+import { cross, distance, dot, length, scale, type Vec3 } from '../../src/engines/coordinates/vec3';
 import { J2000_JD } from '../../src/engines/time/time';
 import fixture from '../fixtures/horizons.json';
+import rotation from '../fixtures/rotation.json';
 import { testEphemeris as eph } from './testEphemeris';
 
+const DEG = Math.PI / 180;
 const asVec3 = (v: number[]): Vec3 => v as unknown as Vec3;
 
 describe('ephemeris', () => {
@@ -82,7 +84,7 @@ describe('physical data', () => {
     const tilt = (id: BodyId): number => {
       const { position: p, velocity: v } = eph.state(id, J2000_JD);
       const h: Vec3 = [p[1] * v[2] - p[2] * v[1], p[2] * v[0] - p[0] * v[2], p[0] * v[1] - p[1] * v[0]];
-      return (Math.acos(dot(northPole(id, J2000_JD), h) / length(h)) * 180) / Math.PI;
+      return (Math.acos(dot(orientation(id, J2000_JD).pole, h) / length(h)) * 180) / Math.PI;
     };
     expect(tilt('earth')).toBeCloseTo(23.44, 1);
     expect(tilt('mars')).toBeCloseTo(25.19, 1);
@@ -90,6 +92,30 @@ describe('physical data', () => {
     // IAU north for Uranus is the pole north of the ecliptic side, so its spin is retrograde.
     expect(tilt('uranus')).toBeCloseTo(82.23, 1);
     expect(BODIES.uranus.rotationPeriodDays).toBeLessThan(0);
+  });
+
+  it('turns every body to the longitude Horizons gives', () => {
+    const report: Record<string, number> = {};
+    for (const [name, samples] of Object.entries(rotation.subSolar)) {
+      const id = name as BodyId;
+      let worst = 0;
+      for (const { jdTt, longitudeDeg, latitudeDeg, lightMinutes } of samples) {
+        const jd = jdTt - lightMinutes / 1440;
+        const { pole, primeMeridian } = orientation(id, jd);
+        const toSun = scale(eph.state(id, jd).position, -1);
+        const east = cross(pole, primeMeridian);
+        const longitude = Math.atan2(dot(toSun, east), dot(toSun, primeMeridian)) / DEG;
+        const centric = Math.asin(dot(toSun, pole) / length(toSun));
+        const latitude = Math.atan(Math.tan(centric) / BODIES[id].polarRatio ** 2) / DEG;
+        const turn = ((longitude - longitudeDeg + 540) % 360 + 360) % 360 - 180;
+        worst = Math.max(worst, Math.abs(turn), Math.abs(latitude - latitudeDeg));
+      }
+      report[id] = worst;
+    }
+    const { earth, ...others } = report;
+    // Horizons uses Earth's measured rotation; the game uses the IAU average rate.
+    expect(earth).toBeLessThan(0.2);
+    for (const [id, error] of Object.entries(others)) expect(error, id).toBeLessThan(0.01);
   });
 
   it('derives mass and radius', () => {

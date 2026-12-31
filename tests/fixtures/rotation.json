@@ -1,0 +1,618 @@
+{
+ "source": "NASA/JPL Horizons sub-observer longitude and latitude seen from the Sun's centre",
+ "retrieved": "2026-12-31",
+ "subSolar": {
+  "mercury": [
+   {
+    "jdTt": 2433282.8,
+    "longitudeDeg": 1.778043,
+    "latitudeDeg": -0.005769,
+    "lightMinutes": 2.78653787
+   },
+   {
+    "jdTt": 2436116.31,
+    "longitudeDeg": 359.451461,
+    "latitudeDeg": 0.033331,
+    "lightMinutes": 2.73956441
+   },
+   {
+    "jdTt": 2440423.345,
+    "longitudeDeg": 180.669826,
+    "latitudeDeg": 0.033665,
+    "lightMinutes": 2.62708894
+   },
+   {
+    "jdTt": 2444239.5,
+    "longitudeDeg": 288.072725,
+    "latitudeDeg": -0.01928,
+    "lightMinutes": 3.8486103
+   },
+   {
+    "jdTt": 2447763.87,
+    "longitudeDeg": 269.213373,
+    "latitudeDeg": -0.026156,
+    "lightMinutes": 3.88134022
+   },
+   {
+    "jdTt": 2451545.0,
+    "longitudeDeg": 94.44756,
+    "latitudeDeg": -0.024357,
+    "lightMinutes": 3.87951686
+   },
+   {
+    "jdTt": 2455197.123,
+    "longitudeDeg": 180.15031,
+    "latitudeDeg": 0.02611,
+    "lightMinutes": 2.5574404
+   },
+   {
+    "jdTt": 2459000.777,
+    "longitudeDeg": 340.196442,
+    "latitudeDeg": 0.012215,
+    "lightMinutes": 3.31140715
+   },
+   {
+    "jdTt": 2461200.25,
+    "longitudeDeg": 159.618825,
+    "latitudeDeg": 0.011788,
+    "lightMinutes": 3.32223495
+   },
+   {
+    "jdTt": 2464999.01,
+    "longitudeDeg": 292.167338,
+    "latitudeDeg": -0.017645,
+    "lightMinutes": 3.83144783
+   },
+   {
+    "jdTt": 2469807.4,
+    "longitudeDeg": 179.928553,
+    "latitudeDeg": 0.034006,
+    "lightMinutes": 2.69675843
+   }
+  ],
+  "venus": [
+   {
+    "jdTt": 2433282.8,
+    "longitudeDeg": 47.169518,
+    "latitudeDeg": -1.112641,
+    "lightMinutes": 5.98862915
+   },
+   {
+    "jdTt": 2436116.31,
+    "longitudeDeg": 144.993162,
+    "latitudeDeg": 2.39555,
+    "lightMinutes": 6.05614889
+   },
+   {
+    "jdTt": 2440423.345,
+    "longitudeDeg": 105.052581,
+    "latitudeDeg": 2.156368,
+    "lightMinutes": 6.04105029
+   },
+   {
+    "jdTt": 2444239.5,
+    "longitudeDeg": 352.221077,
+    "latitudeDeg": 2.30193,
+    "lightMinutes": 6.04397471
+   },
+   {
+    "jdTt": 2447763.87,
+    "longitudeDeg": 60.853325,
+    "latitudeDeg": 0.320488,
+    "lightMinutes": 6.03141028
+   },
+   {
+    "jdTt": 2451545.0,
+    "longitudeDeg": 199.87914,
+    "latitudeDeg": -2.166461,
+    "lightMinutes": 5.98982476
+   },
+   {
+    "jdTt": 2455197.123,
+    "longitudeDeg": 301.025273,
+    "latitudeDeg": 1.545046,
+    "lightMinutes": 6.0480324
+   },
+   {
+    "jdTt": 2459000.777,
+    "longitudeDeg": 149.824607,
+    "latitudeDeg": 0.460803,
+    "lightMinutes": 6.03354073
+   },
+   {
+    "jdTt": 2461200.25,
+    "longitudeDeg": 91.730431,
+    "latitudeDeg": -2.415548,
+    "lightMinutes": 5.98433958
+   },
+   {
+    "jdTt": 2464999.01,
+    "longitudeDeg": 284.74578,
+    "latitudeDeg": -2.594659,
+    "lightMinutes": 5.97517225
+   },
+   {
+    "jdTt": 2469807.4,
+    "longitudeDeg": 351.714268,
+    "latitudeDeg": 1.816117,
+    "lightMinutes": 6.05087585
+   }
+  ],
+  "earth": [
+   {
+    "jdTt": 2433282.8,
+    "longitudeDeg": 75.015825,
+    "latitudeDeg": -23.186403,
+    "lightMinutes": 8.1773556
+   },
+   {
+    "jdTt": 2436116.31,
+    "longitudeDeg": 247.789001,
+    "latitudeDeg": -4.500286,
+    "lightMinutes": 8.31618467
+   },
+   {
+    "jdTt": 2440423.345,
+    "longitudeDeg": 239.653772,
+    "latitudeDeg": 20.712083,
+    "lightMinutes": 8.45055001
+   },
+   {
+    "jdTt": 2444239.5,
+    "longitudeDeg": 183.018468,
+    "latitudeDeg": -23.223028,
+    "lightMinutes": 8.1776674
+   },
+   {
+    "jdTt": 2447763.87,
+    "longitudeDeg": 49.663896,
+    "latitudeDeg": 10.787311,
+    "lightMinutes": 8.40591775
+   },
+   {
+    "jdTt": 2451545.0,
+    "longitudeDeg": 3.137211,
+    "latitudeDeg": -23.171382,
+    "lightMinutes": 8.17808767
+   },
+   {
+    "jdTt": 2455197.123,
+    "longitudeDeg": 318.826409,
+    "latitudeDeg": -23.195909,
+    "lightMinutes": 8.17792795
+   },
+   {
+    "jdTt": 2459000.777,
+    "longitudeDeg": 82.11947,
+    "latitudeDeg": 22.121529,
+    "lightMinutes": 8.4327209
+   },
+   {
+    "jdTt": 2461200.25,
+    "longitudeDeg": 272.181204,
+    "latitudeDeg": 23.030781,
+    "lightMinutes": 8.44147009
+   },
+   {
+    "jdTt": 2464999.01,
+    "longitudeDeg": 354.648681,
+    "latitudeDeg": -14.79694,
+    "lightMinutes": 8.25359064
+   },
+   {
+    "jdTt": 2469807.4,
+    "longitudeDeg": 219.16676,
+    "latitudeDeg": -23.143253,
+    "lightMinutes": 8.17828657
+   }
+  ],
+  "moon": [
+   {
+    "jdTt": 2433282.8,
+    "longitudeDeg": 31.962811,
+    "latitudeDeg": -1.577556,
+    "lightMinutes": 8.19541189
+   },
+   {
+    "jdTt": 2436116.31,
+    "longitudeDeg": 47.513997,
+    "latitudeDeg": -0.818445,
+    "lightMinutes": 8.3321423
+   },
+   {
+    "jdTt": 2440423.345,
+    "longitudeDeg": 102.871449,
+    "latitudeDeg": 1.298942,
+    "lightMinutes": 8.44312843
+   },
+   {
+    "jdTt": 2444239.5,
+    "longitudeDeg": 21.609944,
+    "latitudeDeg": 1.216116,
+    "lightMinutes": 8.19810727
+   },
+   {
+    "jdTt": 2447763.87,
+    "longitudeDeg": 255.719036,
+    "latitudeDeg": -0.214501,
+    "lightMinutes": 8.39866074
+   },
+   {
+    "jdTt": 2451545.0,
+    "longitudeDeg": 242.264659,
+    "latitudeDeg": 0.619941,
+    "lightMinutes": 8.16601341
+   },
+   {
+    "jdTt": 2455197.123,
+    "longitudeDeg": 0.000502,
+    "latitudeDeg": -0.32786,
+    "lightMinutes": 8.19792319
+   },
+   {
+    "jdTt": 2459000.777,
+    "longitudeDeg": 71.617185,
+    "latitudeDeg": -0.536021,
+    "lightMinutes": 8.43797889
+   },
+   {
+    "jdTt": 2461200.25,
+    "longitudeDeg": 258.443764,
+    "latitudeDeg": 1.489938,
+    "lightMinutes": 8.44003388
+   },
+   {
+    "jdTt": 2464999.01,
+    "longitudeDeg": 25.993427,
+    "latitudeDeg": 1.566464,
+    "lightMinutes": 8.27255993
+   },
+   {
+    "jdTt": 2469807.4,
+    "longitudeDeg": 89.633312,
+    "latitudeDeg": 1.031902,
+    "lightMinutes": 8.18072216
+   }
+  ],
+  "mars": [
+   {
+    "jdTt": 2433282.8,
+    "longitudeDeg": 169.181165,
+    "latitudeDeg": 22.311034,
+    "lightMinutes": 13.83818707
+   },
+   {
+    "jdTt": 2436116.31,
+    "longitudeDeg": 274.254788,
+    "latitudeDeg": 25.064343,
+    "lightMinutes": 13.68036398
+   },
+   {
+    "jdTt": 2440423.345,
+    "longitudeDeg": 341.426528,
+    "latitudeDeg": -5.787378,
+    "lightMinutes": 11.95841831
+   },
+   {
+    "jdTt": 2444239.5,
+    "longitudeDeg": 335.197898,
+    "latitudeDeg": 18.244477,
+    "lightMinutes": 13.73218871
+   },
+   {
+    "jdTt": 2447763.87,
+    "longitudeDeg": 303.713808,
+    "latitudeDeg": 25.384147,
+    "lightMinutes": 13.80736214
+   },
+   {
+    "jdTt": 2451545.0,
+    "longitudeDeg": 324.263926,
+    "latitudeDeg": -25.373993,
+    "lightMinutes": 11.57028648
+   },
+   {
+    "jdTt": 2455197.123,
+    "longitudeDeg": 178.179325,
+    "latitudeDeg": 12.976921,
+    "lightMinutes": 13.53526783
+   },
+   {
+    "jdTt": 2459000.777,
+    "longitudeDeg": 205.564749,
+    "latitudeDeg": -12.791152,
+    "lightMinutes": 11.72452558
+   },
+   {
+    "jdTt": 2461200.25,
+    "longitudeDeg": 359.567029,
+    "latitudeDeg": -22.42178,
+    "lightMinutes": 11.80065741
+   },
+   {
+    "jdTt": 2464999.01,
+    "longitudeDeg": 301.019243,
+    "latitudeDeg": 23.271681,
+    "lightMinutes": 13.49844199
+   },
+   {
+    "jdTt": 2469807.4,
+    "longitudeDeg": 35.308858,
+    "latitudeDeg": 23.307538,
+    "lightMinutes": 13.50342661
+   }
+  ],
+  "jupiter": [
+   {
+    "jdTt": 2433282.8,
+    "longitudeDeg": 177.055186,
+    "latitudeDeg": -0.311317,
+    "lightMinutes": 42.20235253
+   },
+   {
+    "jdTt": 2436116.31,
+    "longitudeDeg": 106.934645,
+    "latitudeDeg": -2.936511,
+    "lightMinutes": 45.37889361
+   },
+   {
+    "jdTt": 2440423.345,
+    "longitudeDeg": 75.945653,
+    "latitudeDeg": -2.866429,
+    "lightMinutes": 45.35338771
+   },
+   {
+    "jdTt": 2444239.5,
+    "longitudeDeg": 15.897194,
+    "latitudeDeg": -0.870785,
+    "lightMinutes": 44.73534812
+   },
+   {
+    "jdTt": 2447763.87,
+    "longitudeDeg": 137.618213,
+    "latitudeDeg": 2.805398,
+    "lightMinutes": 42.46153971
+   },
+   {
+    "jdTt": 2451545.0,
+    "longitudeDeg": 318.030168,
+    "latitudeDeg": 3.501801,
+    "lightMinutes": 41.29578368
+   },
+   {
+    "jdTt": 2455197.123,
+    "longitudeDeg": 111.68835,
+    "latitudeDeg": 1.047632,
+    "lightMinutes": 41.61259079
+   },
+   {
+    "jdTt": 2459000.777,
+    "longitudeDeg": 128.891273,
+    "latitudeDeg": -1.721777,
+    "lightMinutes": 43.01503763
+   },
+   {
+    "jdTt": 2461200.25,
+    "longitudeDeg": 82.544963,
+    "latitudeDeg": 0.939392,
+    "lightMinutes": 43.81674794
+   },
+   {
+    "jdTt": 2464999.01,
+    "longitudeDeg": 39.381488,
+    "latitudeDeg": 3.092673,
+    "lightMinutes": 42.23700713
+   },
+   {
+    "jdTt": 2469807.4,
+    "longitudeDeg": 283.663389,
+    "latitudeDeg": 1.226376,
+    "lightMinutes": 43.59066266
+   }
+  ],
+  "saturn": [
+   {
+    "jdTt": 2433282.8,
+    "longitudeDeg": 301.709011,
+    "latitudeDeg": -4.99364,
+    "lightMinutes": 77.78923842
+   },
+   {
+    "jdTt": 2436116.31,
+    "longitudeDeg": 161.203202,
+    "latitudeDeg": 31.419828,
+    "lightMinutes": 83.47926387
+   },
+   {
+    "jdTt": 2440423.345,
+    "longitudeDeg": 174.635983,
+    "latitudeDeg": -19.810117,
+    "lightMinutes": 76.98588532
+   },
+   {
+    "jdTt": 2444239.5,
+    "longitudeDeg": 42.675071,
+    "latitudeDeg": -1.186807,
+    "lightMinutes": 78.33671914
+   },
+   {
+    "jdTt": 2447763.87,
+    "longitudeDeg": 300.618863,
+    "latitudeDeg": 30.045805,
+    "lightMinutes": 83.46023665
+   },
+   {
+    "jdTt": 2451545.0,
+    "longitudeDeg": 97.579675,
+    "latitudeDeg": -25.016363,
+    "lightMinutes": 76.37982823
+   },
+   {
+    "jdTt": 2455197.123,
+    "longitudeDeg": 115.287682,
+    "latitudeDeg": 2.674628,
+    "lightMinutes": 78.80096312
+   },
+   {
+    "jdTt": 2459000.777,
+    "longitudeDeg": 20.286017,
+    "latitudeDeg": 26.52592,
+    "lightMinutes": 83.31166489
+   },
+   {
+    "jdTt": 2461200.25,
+    "longitudeDeg": 204.120501,
+    "latitudeDeg": -7.302456,
+    "lightMinutes": 78.75648269
+   },
+   {
+    "jdTt": 2464999.01,
+    "longitudeDeg": 133.639896,
+    "latitudeDeg": -15.111315,
+    "lightMinutes": 76.57681976
+   },
+   {
+    "jdTt": 2469807.4,
+    "longitudeDeg": 117.868807,
+    "latitudeDeg": 26.001395,
+    "lightMinutes": 83.04132901
+   }
+  ],
+  "uranus": [
+   {
+    "jdTt": 2433282.8,
+    "longitudeDeg": 64.741083,
+    "latitudeDeg": 72.824869,
+    "lightMinutes": 157.56420684
+   },
+   {
+    "jdTt": 2436116.31,
+    "longitudeDeg": 286.879689,
+    "latitudeDeg": 39.699814,
+    "lightMinutes": 153.87147077
+   },
+   {
+    "jdTt": 2440423.345,
+    "longitudeDeg": 249.983778,
+    "latitudeDeg": -16.975955,
+    "lightMinutes": 152.27556794
+   },
+   {
+    "jdTt": 2444239.5,
+    "longitudeDeg": 87.011237,
+    "latitudeDeg": -64.594317,
+    "lightMinutes": 155.73779053
+   },
+   {
+    "jdTt": 2447763.87,
+    "longitudeDeg": 338.53743,
+    "latitudeDeg": -72.451898,
+    "lightMinutes": 160.98744785
+   },
+   {
+    "jdTt": 2451545.0,
+    "longitudeDeg": 268.017697,
+    "latitudeDeg": -31.986929,
+    "lightMinutes": 165.70296611
+   },
+   {
+    "jdTt": 2455197.123,
+    "longitudeDeg": 331.585395,
+    "latitudeDeg": 8.377475,
+    "lightMinutes": 167.14094883
+   },
+   {
+    "jdTt": 2459000.777,
+    "longitudeDeg": 19.827092,
+    "latitudeDeg": 49.868431,
+    "lightMinutes": 164.66974815
+   },
+   {
+    "jdTt": 2461200.25,
+    "longitudeDeg": 4.969291,
+    "latitudeDeg": 72.845643,
+    "lightMinutes": 161.8595417
+   },
+   {
+    "jdTt": 2464999.01,
+    "longitudeDeg": 255.036166,
+    "latitudeDeg": 61.48781,
+    "lightMinutes": 156.14890991
+   },
+   {
+    "jdTt": 2469807.4,
+    "longitudeDeg": 203.455378,
+    "latitudeDeg": 0.428072,
+    "lightMinutes": 152.06348412
+   }
+  ],
+  "neptune": [
+   {
+    "jdTt": 2433282.8,
+    "longitudeDeg": 241.553697,
+    "latitudeDeg": 13.667796,
+    "lightMinutes": 251.95814479
+   },
+   {
+    "jdTt": 2436116.31,
+    "longitudeDeg": 171.834192,
+    "latitudeDeg": 6.000483,
+    "lightMinutes": 252.24155993
+   },
+   {
+    "jdTt": 2440423.345,
+    "longitudeDeg": 126.255841,
+    "latitudeDeg": -6.273491,
+    "lightMinutes": 252.19633176
+   },
+   {
+    "jdTt": 2444239.5,
+    "longitudeDeg": 33.454418,
+    "latitudeDeg": -16.40417,
+    "lightMinutes": 251.83524644
+   },
+   {
+    "jdTt": 2447763.87,
+    "longitudeDeg": 157.192503,
+    "latitudeDeg": -23.876043,
+    "lightMinutes": 251.27855516
+   },
+   {
+    "jdTt": 2451545.0,
+    "longitudeDeg": 301.461086,
+    "latitudeDeg": -28.512807,
+    "lightMinutes": 250.50526548
+   },
+   {
+    "jdTt": 2455197.123,
+    "longitudeDeg": 56.828229,
+    "latitudeDeg": -28.67347,
+    "lightMinutes": 249.70611471
+   },
+   {
+    "jdTt": 2459000.777,
+    "longitudeDeg": 253.012737,
+    "latitudeDeg": -24.207711,
+    "lightMinutes": 248.92426065
+   },
+   {
+    "jdTt": 2461200.25,
+    "longitudeDeg": 204.067208,
+    "latitudeDeg": -19.801089,
+    "lightMinutes": 248.51125402
+   },
+   {
+    "jdTt": 2464999.01,
+    "longitudeDeg": 165.49967,
+    "latitudeDeg": -10.051297,
+    "lightMinutes": 248.07773817
+   },
+   {
+    "jdTt": 2469807.4,
+    "longitudeDeg": 260.304953,
+    "latitudeDeg": 4.069111,
+    "lightMinutes": 247.9783839
+   }
+  ]
+ }
+}

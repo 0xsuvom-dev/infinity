@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+- Surface maps from NASA and USGS, with every body turned to its true longitude.
+- Atmospheres on Earth, Venus and Mars; clouds, city lights and sun glint on Earth.
+- Saturn's rings from Voyager 2 measurements, with ring and planet shadows.
+- Sunlight that weakens with distance, automatic exposure, and glare around the Sun.
+- Graphics presets with individual settings.
+- A "What you see" note on every body.
+- Interface text stays readable over a bright planet.
+
 ## 0.1.0 (2026-12-31)
 
 - Positions of the Sun, eight planets and Moon from NASA/JPL DE440, 1950 to 2050.

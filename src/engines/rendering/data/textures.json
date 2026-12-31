@@ -1,0 +1,122 @@
+{
+  "built": "2026-12-31",
+  "maps": {
+    "mercury": {
+      "description": "MESSENGER monochrome mosaic",
+      "credit": "NASA/Johns Hopkins APL/Carnegie Institution of Washington; USGS Astrogeology",
+      "url": "https://planetarymaps.usgs.gov/cgi-bin/mapserv?map=%2Fmaps%2Fmercury%2Fmercury_simp_cyl.map&SERVICE=WMS&VERSION=1.1.1&REQUEST=GetMap&LAYERS=MESSENGER&STYLES=&SRS=EPSG%3A4326&BBOX=-180%2C-90%2C180%2C90&WIDTH=4096&HEIGHT=2048&FORMAT=image%2Fjpeg",
+      "sourceSha256": "8ab8063d49be33cc8017154ea73147ea7601f8700d609c024d17bd4d29d1cf85",
+      "meanLuminance": 0.0663,
+      "files": {
+        "4096": {
+          "bytes": 1821756,
+          "sha256": "92617e4bf35d2d41066f82a9b6592a0ea1e43f8725339cc34b8d9f5771055275"
+        },
+        "2048": {
+          "bytes": 436036,
+          "sha256": "1ac768768e86bc07c6540ad32116b064931e7f325ab7af66f5da888554535209"
+        }
+      }
+    },
+    "moon": {
+      "description": "LRO colour mosaic, CGI Moon Kit",
+      "credit": "NASA's Scientific Visualization Studio; LROC WAC, NASA/GSFC/Arizona State University",
+      "url": "https://assets.science.nasa.gov/content/dam/science/cds/svs/a000000/a004700/a004720/lroc_color_16bit_srgb_4k.tif",
+      "sourceSha256": "9731fa8af425b6c2f88f277ecca82bf8c603f3743894f64ed7b25c5bfefa22ff",
+      "meanLuminance": 0.4857,
+      "files": {
+        "4096": {
+          "bytes": 1053410,
+          "sha256": "062d565d2e7357a03fc64b45c12e4b093dad0fcd1af43e065633089c93153651"
+        },
+        "2048": {
+          "bytes": 256399,
+          "sha256": "0f1b6d117e62bcb832c507e8dfb4824bc909b5e135c82f163cade81203431066"
+        }
+      }
+    },
+    "mars": {
+      "description": "Viking colourized mosaic, MDIM 2.1",
+      "credit": "NASA/JPL/USGS Astrogeology",
+      "url": "https://planetarymaps.usgs.gov/cgi-bin/mapserv?map=%2Fmaps%2Fmars%2Fmars_simp_cyl.map&SERVICE=WMS&VERSION=1.1.1&REQUEST=GetMap&LAYERS=MDIM21_color&STYLES=&SRS=EPSG%3A4326&BBOX=-180%2C-90%2C180%2C90&WIDTH=4096&HEIGHT=2048&FORMAT=image%2Fjpeg",
+      "sourceSha256": "1c79413d72f18e9f04600ba5af766adf4d95d404d34e6ae67b6e59e3f7665b75",
+      "meanLuminance": 0.1322,
+      "files": {
+        "4096": {
+          "bytes": 1549715,
+          "sha256": "1ab11de2c3ed218ce90db79b986f02a6c374f83aabe9004b9842643dfb3cb143"
+        },
+        "2048": {
+          "bytes": 446276,
+          "sha256": "38d5fe9793e1179baeff834a9cdeb468b9f9a3fb2f2b19c60256e6c08c9ee8fb"
+        }
+      }
+    },
+    "jupiter": {
+      "description": "Cassini map, 11 and 12 December 2000 (PIA07782)",
+      "credit": "NASA/JPL/Space Science Institute; USGS Astrogeology",
+      "url": "https://planetarymaps.usgs.gov/cgi-bin/mapserv?map=%2Fmaps%2Fjupiter%2Fjupiter_simp_cyl.map&SERVICE=WMS&VERSION=1.1.1&REQUEST=GetMap&LAYERS=CASSINI&STYLES=&SRS=EPSG%3A4326&BBOX=-180%2C-90%2C180%2C90&WIDTH=4096&HEIGHT=2048&FORMAT=image%2Fjpeg",
+      "sourceSha256": "e39240ba6510d09c71b2536818f6b06125117c8eee4ef185acf12cb015f78ce7",
+      "meanLuminance": 0.4462,
+      "files": {
+        "4096": {
+          "bytes": 657772,
+          "sha256": "03c6eb43717b079672e5aaa9c18c919bcf7cc88649e82a88ed124e70b4203914"
+        },
+        "2048": {
+          "bytes": 191694,
+          "sha256": "4342451cde63d92e7c78c8af3b67a92bd129b53d8df04cd78429c1c0b4a52f92"
+        }
+      }
+    },
+    "saturn": {
+      "description": "Cassini colour map",
+      "credit": "NASA/JPL/Space Science Institute; USGS Astrogeology",
+      "url": "https://planetarymaps.usgs.gov/cgi-bin/mapserv?map=%2Fmaps%2Fsaturn%2Fsaturn_simp_cyl.map&SERVICE=WMS&VERSION=1.1.1&REQUEST=GetMap&LAYERS=CASSINI&STYLES=&SRS=EPSG%3A4326&BBOX=-180%2C-90%2C180%2C90&WIDTH=4096&HEIGHT=2048&FORMAT=image%2Fjpeg",
+      "sourceSha256": "c68d947a2127991a3d837e20cacf8526a2aeef5e07fd27f1546594c2546cd502",
+      "meanLuminance": 0.6171,
+      "files": {
+        "4096": {
+          "bytes": 470493,
+          "sha256": "d391af601a32ae7cacb6728e11f49fe7fd4827bdc7209a0a351932f7d25cf1b0"
+        },
+        "2048": {
+          "bytes": 83298,
+          "sha256": "1eace29002eb256b6543fc8617c020a810c151b6a6b3ae006ed31b8d9ad68c01"
+        }
+      }
+    },
+    "earth": {
+      "description": "Blue Marble Next Generation, cloud-free surface",
+      "credit": "NASA Earth Observatory, Reto Stockli; NASA GIBS",
+      "url": "https://gibs.earthdata.nasa.gov/wms/epsg4326/best/wms.cgi?SERVICE=WMS&VERSION=1.1.1&REQUEST=GetMap&LAYERS=BlueMarble_NextGeneration&STYLES=&SRS=EPSG%3A4326&BBOX=-180%2C-90%2C180%2C90&WIDTH=4096&HEIGHT=2048&FORMAT=image%2Fjpeg",
+      "sourceSha256": "00405b3cb1327f4bf22bdcc987c610fceac39be90f98b6a435b373575ea26297",
+      "meanLuminance": 0.0561,
+      "files": {
+        "4096": {
+          "bytes": 778826,
+          "sha256": "b88f0439e49f487f45aff54aeb9b9b827fbdc426ec06563f44d6fb94c8d82ba8"
+        },
+        "2048": {
+          "bytes": 208379,
+          "sha256": "ed4481da0fb28861e856f3149ede2d7b7b2c138d340796d7b27e5c343df86598"
+        }
+      }
+    },
+    "earth-layers": {
+      "description": "Black Marble 2016 city lights; clouds of 2024-03-20 derived from VIIRS and MODIS imagery; water mask from Blue Marble",
+      "credit": "NASA Earth Observatory; NASA GIBS",
+      "url": "https://gibs.earthdata.nasa.gov/wms/epsg4326/best/wms.cgi?TIME=2016-01-01&SERVICE=WMS&VERSION=1.1.1&REQUEST=GetMap&LAYERS=VIIRS_Black_Marble&STYLES=&SRS=EPSG%3A4326&BBOX=-180%2C-90%2C180%2C90&WIDTH=4096&HEIGHT=2048&FORMAT=image%2Fjpeg",
+      "files": {
+        "4096": {
+          "bytes": 2465425,
+          "sha256": "727b40e642521085af4ce9af10edc0982d76cef80603a4d3db1c0417de6a67eb"
+        },
+        "2048": {
+          "bytes": 1142003,
+          "sha256": "b8e01c5f11799dc6de7dcda1f3e12542534f21257f7b0d95ef4c9945ad821209"
+        }
+      }
+    }
+  }
+}

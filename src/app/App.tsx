@@ -1,5 +1,6 @@
 import { Canvas } from '@react-three/fiber';
 import { useEffect, useRef, useState } from 'react';
+import { HalfFloatType } from 'three';
 import { BodyLabels } from '../components/BodyLabels';
 import { Hud } from '../components/Hud';
 import { useCameraInput } from '../components/useCameraInput';
@@ -17,6 +18,7 @@ const isWebGl2Supported = (() => {
 
 function Universe() {
   const surface = useRef<HTMLDivElement>(null);
+  const pixelRatio = useUiStore((s) => s.quality.pixelRatio);
   const contextLost = useUiStore((s) => s.contextLost);
   const setContextLost = useUiStore((s) => s.setContextLost);
   useCameraInput(surface);
@@ -34,11 +36,19 @@ function Universe() {
     <main>
       <div className="viewport" ref={surface}>
         <Canvas
-          dpr={[1, 2]}
+          dpr={[1, pixelRatio]}
           // Logarithmic depth covers a few km to billions of km in one buffer.
-          gl={{ antialias: true, alpha: false, logarithmicDepthBuffer: true }}
+          // Half-float output keeps light brighter than the display until tone mapping.
+          gl={{
+            antialias: true,
+            alpha: false,
+            logarithmicDepthBuffer: true,
+            outputBufferType: HalfFloatType,
+          }}
           camera={{ fov: 45, near: 1, far: 1e11 }}
           onCreated={({ gl }) => {
+            // SolarScene resets the counters once per frame, not once per pass.
+            gl.info.autoReset = false;
             gl.domElement.addEventListener('webglcontextlost', () => setContextLost(true));
             gl.domElement.addEventListener('webglcontextrestored', () => setContextLost(false));
           }}

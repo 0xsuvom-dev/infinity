@@ -1,5 +1,23 @@
 # Performance
 
+## Phase 2 visual core, 2026-12-31
+
+Apple M5 MacBook Pro, 16 GB. Headless Chrome, 1440 x 900 at pixel ratio 2. With the normal 60 Hz cap, the High preset holds 60 fps in the Earth and map views (95th percentile 17.4 and 17.7 ms). WebKit also reads 60 fps.
+
+Frame times without the cap show the headroom. The camera is as close as it goes, which is the worst case. The budget for 60 fps is 16.7 ms.
+
+| Preset | Earth, median and 95th percentile | Saturn, median and 95th percentile |
+| --- | --- | --- |
+| Low | 2.2 and 2.4 ms | 0.7 and 2.4 ms |
+| Medium | 4.7 and 5.0 ms | 2.5 and 3.7 ms |
+| High (default) | 9.4 and 10.8 ms | 4.9 and 6.1 ms |
+| Ultra | 13.9 and 14.9 ms | 4.9 and 6.1 ms |
+
+- Atmosphere samples are the main cost on Earth. Resolution is next.
+- Draw calls: 21 for Earth, 30 for the map, now counting every bloom pass. Triangles: 182,414 and 474,766.
+- JavaScript is 1,233 kB (343 kB gzipped). Base maps are 2.8 MB for all six bodies; a 4K map adds up to 3.2 MB when its body is in focus.
+- Not measured: battery use, heat, long sessions and other graphics hardware.
+
 ## Phase 1, 2026-12-31
 
 Same hardware, browser and resolution as the baseline below.

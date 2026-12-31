@@ -3,6 +3,7 @@ import { encodeView } from '../engines/universe/viewLink';
 import { currentView, useUiStore, type Panel } from '../stores/uiStore';
 import { Destinations } from './Destinations';
 import { EventsPanel } from './EventsPanel';
+import { GraphicsPanel } from './GraphicsPanel';
 import { InfoPanel } from './InfoPanel';
 import { SavedPanel } from './SavedPanel';
 import { TimeControls } from './TimeControls';
@@ -23,6 +24,7 @@ const PANELS: readonly { id: Panel; label: string }[] = [
   { id: 'info', label: 'Facts' },
   { id: 'events', label: 'Events' },
   { id: 'saved', label: 'Saved' },
+  { id: 'graphics', label: 'Graphics' },
 ];
 
 function SidePanel() {
@@ -43,6 +45,7 @@ function SidePanel() {
         {panel === 'info' && <InfoPanel key={focus} id={focus} />}
         {panel === 'events' && <EventsPanel />}
         {panel === 'saved' && <SavedPanel />}
+        {panel === 'graphics' && <GraphicsPanel />}
       </div>
     </aside>
   );
@@ -88,7 +91,7 @@ function ViewControls() {
         {map
           ? 'Not to scale: distances compressed, bodies enlarged.'
           : 'True scale.'}{' '}
-        Surfaces are placeholders. Stars are decorative.
+        Stars are decorative.
       </p>
     </footer>
   );

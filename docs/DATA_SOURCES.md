@@ -29,11 +29,30 @@ Mars, Jupiter, Saturn, Uranus and Neptune are system barycentres, not planet cen
 
 | Value | Source |
 | --- | --- |
-| Radii, pole direction, rotation rate | NAIF kernel pck00011.tpc. Pole terms under 0.001 degrees are dropped |
+| Radii, pole direction, prime meridian and rotation | NAIF kernel pck00011.tpc. Pole terms under 0.001 degrees are dropped |
 | GM | NAIF kernel gm_de440.tpc |
 | Mass | GM divided by G = 6.67430e-11 (CODATA 2018), whose uncertainty limits mass to about 5 digits |
-| Orbital period, temperature, atmosphere | [NASA NSSDCA fact sheets](https://nssdc.gsfc.nasa.gov/planetary/factsheet/), rounded |
+| Orbital period, temperature, atmosphere, geometric albedo | [NASA NSSDCA fact sheets](https://nssdc.gsfc.nasa.gov/planetary/factsheet/), rounded |
 | Classifications, including the Sun's G2V type | General reference; no single dataset |
+
+## Rotation check
+
+The longitude and latitude facing the Sun were compared with JPL Horizons at 11 dates. Every body agrees within 0.01 degrees except Earth, which agrees within 0.2 degrees because the IAU model uses an average rotation rate. Horizons counts longitude westward for prograde planets; the fixture tool converts it.
+
+## Appearance
+
+Surface maps and credits are in [ASSETS.md](ASSETS.md). Each map is scaled so its average brightness equals the body's geometric albedo, except Earth, where clouds and air are added separately.
+
+| Value | Source |
+| --- | --- |
+| Ring opacity | Voyager 2 photopolarimeter, delta Scorpii occultation, 1981, [PDS VG_2801](https://pds-rings.seti.org/holdings/volumes/VG_28xx/VG_2801/EASYDATA/KM020/), 20 km steps |
+| Ring particle reflectance | Within the ranges of the [NASA ring fact sheet](https://nssdc.gsfc.nasa.gov/planetary/factsheet/satringfact.html) |
+| Earth's air | Hillaire 2020, from the [published code](https://github.com/sebh/UnrealEngineSkyAtmosphere) |
+| Venus haze height, 3.6 km | [SPICAV IR, EGU 2017](https://meetingorganizer.copernicus.org/EGU2017/EGU2017-9493-1.pdf). Vertical optical depth 0.2 is within published values of 0.1 to 0.25 |
+| Mars scale height, 11.0 km | [NASA fact sheet](https://nssdc.gsfc.nasa.gov/planetary/factsheet/marsfact.html). Asymmetry 0.63 is Ockert-Bell et al. 1997 as cited in [arXiv:1103.3215](https://arxiv.org/pdf/1103.3215) |
+| Solar limb darkening, air mass | Standard quadratic law near 550 nm, and Kasten and Young 1989; entered from knowledge |
+
+Illustrative, not measured: Mars dust amount (0.4) and colour, Venus haze colour and asymmetry, ring colour and backscatter, water roughness, city light brightness.
 
 ## Time
 
@@ -61,7 +80,7 @@ NASA eclipse predictions by Fred Espenak and Jean Meeus, NASA GSFC.
 ## Not real data
 
 - The star background is procedural (fixed seed) and decorative.
-- Body colours are placeholders, not measured albedo.
+- The colours of Venus, Uranus and Neptune are representative, not measured.
 - Map mode distances and sizes are deliberately distorted and labelled.
 - The red glow of a lunar eclipse is brighter than in reality.
 

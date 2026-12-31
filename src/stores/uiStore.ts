@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import type { BodyId } from '../engines/astronomy/bodies';
 import type { AstronomicalEvent } from '../engines/astronomy/events';
 import { zoomBy } from '../engines/camera/orbitCamera';
+import { loadQuality, storeQuality, type Quality } from '../engines/rendering/quality';
 import {
   loadSavedViews,
   MAX_NAME_LENGTH,
@@ -27,7 +28,7 @@ export const TIME_RATES = [
   { label: '100 days/s', rate: 8_640_000 },
 ] as const;
 
-export type Panel = 'info' | 'events' | 'saved';
+export type Panel = 'info' | 'events' | 'saved' | 'graphics';
 
 interface UiState {
   focus: BodyId;
@@ -41,6 +42,7 @@ interface UiState {
   panel: Panel;
   message: string;
   savedViews: SavedView[];
+  quality: Quality;
   focusBody: (id: BodyId) => void;
   zoom: (logStep: number) => void;
   toggleMap: () => void;
@@ -54,6 +56,7 @@ interface UiState {
   openLink: (fragment: string) => void;
   saveView: (name: string) => void;
   deleteView: (id: string) => void;
+  setQuality: (quality: Quality) => void;
   setPanel: (panel: Panel) => void;
   setMessage: (message: string) => void;
   togglePerformance: () => void;
@@ -87,6 +90,7 @@ export const useUiStore = create<UiState>()((set, get) => ({
   panel: 'info',
   message: '',
   savedViews: loadSavedViews(window.localStorage),
+  quality: loadQuality(window.localStorage),
 
   focusBody: (id) => {
     goToBody(simulation, id, prefersReducedMotion());
@@ -155,6 +159,10 @@ export const useUiStore = create<UiState>()((set, get) => ({
     if (storeSavedViews(window.localStorage, views)) set({ savedViews: views });
   },
 
+  setQuality: (quality) => {
+    storeQuality(window.localStorage, quality);
+    set({ quality });
+  },
   setPanel: (panel) => set({ panel }),
   setMessage: (message) => set({ message }),
   togglePerformance: () => set((s) => ({ showPerformance: !s.showPerformance })),

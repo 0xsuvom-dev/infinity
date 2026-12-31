@@ -9,7 +9,7 @@
 | Coordinates | `src/engines/coordinates` | `Vec3`, render space, map scale |
 | Rendering | `src/engines/rendering` | React Three Fiber |
 | Interface | `src/components`, `src/app`, `src/stores` | React DOM and Zustand |
-| Data pipeline | `tools/astronomy`, `tools/validation` | Offline Python, standard library only |
+| Data pipeline | `tools/astronomy`, `tools/validation`, `tools/textures` | Offline Python, standard library only; textures also need ffmpeg |
 | Near-field physics | Not built | Phase 3 (orbital) and Phase 4 (Rapier) |
 
 ## Startup
@@ -21,7 +21,7 @@
 `SolarScene` runs one `useFrame` callback at priority -1:
 
 1. `stepSimulation` advances time (delta clamped to 0.25 s), evaluates body states, builds the display, and updates the camera.
-2. Meshes, sunlight and eclipse uniforms are updated.
+2. Exposure adapts. Meshes, orientation and the sunlight uniforms shared by each body's surface, air and rings are updated.
 3. DOM labels are positioned.
 
 `Orbits` then updates its lines at priority 0, and React Three Fiber renders. The priority matters: child effects register before their parent's, so equal priorities would draw orbits one frame late.

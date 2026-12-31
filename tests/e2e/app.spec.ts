@@ -40,6 +40,8 @@ test.describe('explorer', () => {
   test.beforeEach(async ({ page }) => {
     await page.goto('/');
     await expect(page.locator('canvas')).toBeVisible();
+    // A running clock means effects have run, so keyboard shortcuts work.
+    await expect(page.getByTestId('utc')).toContainText('UTC');
   });
 
   test.afterEach(() => {
@@ -162,8 +164,8 @@ test.describe('explorer', () => {
   });
 
   test('reports frame statistics', async ({ page }) => {
-    await page.keyboard.press('p');
     const readout = page.getByTestId('performance');
+    await page.keyboard.press('p');
     for (const view of ['Earth', 'Map']) {
       if (view === 'Map') await page.getByRole('button', { name: 'Map', exact: true }).click();
       await page.waitForTimeout(8000);
@@ -173,7 +175,32 @@ test.describe('explorer', () => {
   });
 });
 
-test('copies a link that reproduces the view', async ({ page, context }) => {
+test('changes and keeps graphics settings', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Graphics' }).click();
+  const canvasWidth = () => page.locator('canvas').evaluate((c: HTMLCanvasElement) => c.width);
+  await expect(page.getByRole('button', { name: 'High', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  await expect.poll(canvasWidth).toBe(2880);
+  await page.getByRole('button', { name: 'Low', exact: true }).click();
+  await expect.poll(canvasWidth).toBe(1440);
+  await page.getByLabel('Atmosphere').selectOption('Off');
+  await expect(page.getByText('Custom settings')).toBeVisible();
+  await page.reload();
+  await page.getByRole('button', { name: 'Graphics' }).click();
+  await expect(page.getByLabel('Atmosphere')).toHaveValue('0');
+  await expect(page.getByLabel('Resolution limit')).toHaveValue('1');
+  expect(errors).toEqual([]);
+});
+
+test('says when a map cannot be loaded', async ({ page }) => {
+  await page.route('**/mars-*.jpg', (route) => route.abort());
+  await page.goto('/');
+  await destination(page, 'Mars').click();
+  await expect(page.getByText('The map of Mars could not be loaded')).toBeVisible();
+});
+
+test('copies a link that reproduces the view', async ({ page, context, browserName }) => {
+  test.skip(browserName !== 'chromium', 'Only Chromium lets a test read the clipboard');
   await context.grantPermissions(['clipboard-read', 'clipboard-write']);
   await page.goto('/');
   await destination(page, 'Saturn').click();

@@ -1,9 +1,18 @@
 # Known issues and limitations
 
-- Bodies are untextured. Shape and axial tilt are correct, but rotation is not shown.
-- Saturn has no rings.
+- Uranus and Neptune have a flat representative colour. No public global map was found. Their rings, and Jupiter's, are missing.
+- Venus shows blank cloud tops. Its surface is not available as a view yet.
+- Earth's clouds are one fixed day and turn with the ground. Snow and sea ice near the poles are partly drawn as cloud, polar cover is an average, and a few small blocky holes come from gaps between satellite orbits.
+- Earth's rotation is within 0.2 degrees of the measured value. Others are within 0.01 degrees.
+- Jupiter's and Saturn's storms are where they were when photographed.
+- Mercury's, the Moon's and Mars's relief does not change with the Sun's direction. Shading in the source photographs is baked in.
+- Atmospheres scatter light once, so twilight and dusty air are too dark. They are simple columns without weather.
+- City lights and the red of a lunar eclipse are brighter than reality, and a faint fill keeps night sides visible.
+- Saturn's F ring looks dashed from far away because it is thinner than a pixel.
+- The Sun has no spots, corona or flares.
+- Maps are JPEG and take full size in graphics memory: about 43 MB for each 4K map. GPU-compressed KTX2 needs an encoder that is not installed.
+- The Cinematic preset from PERF-005 does not exist yet. It belongs with photo mode, where frames may take longer.
 - Mars and the giant planets sit at their system's barycentre ([decision 9](DECISIONS.md)).
-- Sunlight does not weaken with distance.
 - Only Earth and the Moon cast shadows on each other. A transit does not darken the Sun beyond the planet's own disc.
 - Event times are for Earth's centre; there are no local circumstances.
 - The calendar has no meteor showers, comets or occultations.
@@ -11,5 +20,5 @@
 - Saved views stay in one browser and are lost if its site data is cleared.
 - When the tab is hidden, simulated time stops. Press `N` to return to the current time.
 - three.js logs a `THREE.Clock` deprecation warning. It comes from React Three Fiber 9.8.2.
-- Only Chrome has been tested.
+- Chrome and WebKit are tested. Safari itself has not been opened, and Edge is untested. Firefox is untested: Playwright's Firefox 162 stops on this Mac with "Could not find profile folder" before it loads a page.
 - The interface is designed for desktop sizes and has no small-screen layout. Label placement assumes the menus' desktop size.

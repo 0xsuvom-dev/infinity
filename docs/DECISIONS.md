@@ -19,7 +19,7 @@ The scene spans about ten orders of magnitude. Logarithmic depth works in any We
 **Replaced in Phase 1 by decision 8.** Published closed-form models, validated against JPL Horizons, exercise the time and coordinate systems before the Phase 1 data pipeline exists.
 
 ### 7. Browser tests use installed Chrome (2026-12-31)
-This avoids a separate browser download. Other browsers are still required by PERF-007.
+This avoids a separate browser download. Firefox and WebKit are separate test projects since Phase 2.
 
 ### 8. Refit DE440 instead of shipping it or sampling Horizons (2026-12-31)
 The original kernel is 33 MB. A refit covering 1950 to 2050 is 1.1 MB and stays within 5 km of it. Reading the kernel directly also leaves Horizons free as an independent check.
@@ -38,3 +38,18 @@ A shadow map cannot resolve a 100 km umbra over 384,000 km. The analytic form is
 
 ### 13. Part II documents are created when their work starts (2026-12-31)
 PRD E25 lists ten new documents "where appropriate". FEATURE_BACKLOG.md holds the required fields for every feature. Separate documents for AI, Science Lab, historical missions and the rest would only repeat it until there is a design to record.
+
+### 14. Exposure is applied before the frame buffer (2026-12-31)
+A half-float buffer cannot hold the Sun and a planet at Neptune's distance together. Multiplying light by exposure first keeps values in range, and lets the map light all bodies equally.
+
+### 15. Built-in HDR output instead of an effect composer (2026-12-31)
+three.js 0.188 can run passes on its own half-float, multisampled buffer. This keeps React Three Fiber's normal rendering and needs no extra dependency.
+
+### 16. Venus shows cloud tops, not the radar map (2026-12-31)
+USGS offers a Magellan radar map, but its orange colour is artificial and nobody could see that surface from space. It can return later as a labelled radar layer.
+
+### 17. Clouds derived from daily satellite images (2026-12-31)
+NASA's ready-made cloud map could not be reached. Combining four satellites from one equinox day gives a real, dated cloud field with documented flaws.
+
+### 18. JPEG maps, not KTX2 (2026-12-31)
+KTX2 would use less graphics memory but needs an encoder that is not installed. Detailed maps load only for the body in focus instead. Reconsider when more maps are on screen at once.

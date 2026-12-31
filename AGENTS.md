@@ -15,12 +15,13 @@ Browser-based universe exploration game. [docs/PRD.md](docs/PRD.md) is the prima
 | `npm run dev` | Development server |
 | `npm run check` | Lint, unit tests, type check, production build and browser tests. Run before calling work done |
 | `npm test` | Unit tests only |
+| `npm run test:browsers` | Browser tests in Firefox and WebKit |
 
 ## Rules
 
 - Authoritative positions are double-precision `Vec3` in km, heliocentric ecliptic J2000. Convert only through `toRenderSpace`. Never store or save render coordinates.
 - `simulation.states` is physical; `simulation.display` is for drawing only. Never calculate or show a value from `display`.
-- Files in `src/engines/astronomy/data`, `leapSeconds.json` and `public/data` are generated. Change the pipeline in `tools/`, not the output.
+- Files in `src/engines/astronomy/data`, `src/engines/rendering/data`, `leapSeconds.json` and `public/data` are generated. Change the pipeline in `tools/`, not the output.
 - Engines in `src/engines` stay free of React, except `rendering`. Keep maths in pure functions with unit tests.
 - Per-frame state lives in `simulation`, not in React state or the Zustand store.
 - Never pass an unclamped frame delta to a simulation step.

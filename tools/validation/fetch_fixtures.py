@@ -2,7 +2,7 @@
 """Fetch independent reference data for the tests. Standard library only.
 
 Run from the repository root: python3 tools/validation/fetch_fixtures.py
-Writes tests/fixtures/horizons.json and tests/fixtures/events.json.
+Writes horizons.json, rotation.json and events.json to tests/fixtures.
 """
 
 import datetime
@@ -42,14 +42,22 @@ def get(url: str, params: dict | None = None) -> str:
     raise AssertionError
 
 
-def horizons(command: int, **options: str) -> list[list[str]]:
+def horizons_text(command: int, **options: str) -> str:
     params = {"format": "json", "COMMAND": f"'{command}'", "CSV_FORMAT": "'YES'",
               **{k: f"'{v}'" for k, v in options.items()}}
     result = json.loads(get(HORIZONS, params))["result"]
     if "$$SOE" not in result:
         raise SystemExit(f"Horizons error for {command}:\n{result[-1500:]}")
+    return result
+
+
+def table(result: str) -> list[list[str]]:
     rows = result.split("$$SOE")[1].split("$$EOE")[0].strip().splitlines()
     return [[cell.strip() for cell in row.split(",")] for row in rows]
+
+
+def horizons(command: int, **options: str) -> list[list[str]]:
+    return table(horizons_text(command, **options))
 
 
 def states(command: int, center: str) -> list[dict]:
@@ -59,6 +67,25 @@ def states(command: int, center: str) -> list[dict]:
     return [{"jdTdb": epoch, "positionKm": [float(v) for v in row[2:5]],
              "velocityKmS": [float(v) for v in row[5:8]]}
             for epoch, row in zip(EPOCHS, rows, strict=True)]
+
+
+def sub_solar_points() -> dict:
+    """East longitude and geodetic latitude facing the Sun's centre, one light time earlier."""
+    found = {}
+    for name, command in {**BODIES, **OUTER}.items():
+        text = horizons_text(command, CENTER="500@10", EPHEM_TYPE="OBSERVER", TIME_TYPE="TT",
+                             TLIST=",".join(map(str, EPOCHS)), TLIST_TYPE="JD",
+                             QUANTITIES="14,21", CAL_FORMAT="JD", EXTRA_PREC="YES")
+        # Horizons counts longitude westward for prograde planets and says so in the header.
+        target = re.search(r"Target pole/equ.*?\{(East|West)-longitude positive\}", text)
+        if not target:
+            raise SystemExit(f"{name}: Horizons did not state its longitude direction")
+        sign = 1 if target[1] == "East" else -1
+        rows = table(text)
+        found[name] = [{"jdTt": epoch, "longitudeDeg": round(sign * float(row[3]) % 360, 6), "latitudeDeg": float(row[4]),
+                        "lightMinutes": float(row[5])}
+                       for epoch, row in zip(EPOCHS, rows, strict=True)]
+    return found
 
 
 def ecliptic_longitudes(command: int) -> list[tuple[float, float]]:
@@ -116,6 +143,11 @@ def main() -> None:
         "retrieved": retrieved,
         "heliocentric": {name: states(command, "500@10") for name, command in BODIES.items()},
         "moonGeocentric": states(301, "500@399"),
+    })
+    write("rotation", {
+        "source": "NASA/JPL Horizons sub-observer longitude and latitude seen from the Sun's centre",
+        "retrieved": retrieved,
+        "subSolar": sub_solar_points(),
     })
     solar = eclipses("SEcat5/SE2001-2100.html", 5)
     lunar = eclipses("LEcat5/LE2001-2100.html", 5)
