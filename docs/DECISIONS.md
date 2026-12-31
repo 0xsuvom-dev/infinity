@@ -77,3 +77,20 @@ The backlog suggested an append-only log in IndexedDB. The passport is at most 2
 
 ### 26. Transits need a telescope view (2026-12-31)
 Near the planet it covers the Sun, and from Earth it is only a speck. The camera stands where the planet looks one twelfth as wide as the Sun, on the line from Earth, and magnifies. The interface says it is a telescope view. When the Sun leaves the picture the camera returns to the normal view of the planet.
+
+### 27. The scroll sequence shows only what the game contains (2026-12-31)
+PRD section 17.1 proposes ten scenes. The launch, orbit, interstellar and galaxy scenes are left out, because nothing real stands behind them yet. The rest became one pull-back through the live scene, so moving on into the game needs no cut. Add scenes when their phases are built.
+
+### 28. Native scrolling without GSAP (2026-12-31)
+The page scrolls natively, and one eased number drives the camera inside the existing frame loop. GSAP ScrollTrigger would add a dependency and a second clock for the same result. With reduced motion the view cuts from stop to stop.
+
+The camera has a top speed and the texts follow the camera, because one strong swipe scrolled past the inner planets and the whole Solar System before they could be read. For the same reason the page moves on to the next stop when scrolling ends between two. CSS scroll snapping was not used, because single steps of a mouse wheel tend to snap back. Scrolling itself is never blocked.
+
+### 29. Arcade missions before the realistic flight model (2026-12-31)
+The owner found the game boring: a beautiful viewer with nothing to do. PRD Phase 3 describes fuel, attitude and orbit planning, which takes long to learn and to build. Short missions with simple steering came first. They use real gravity and places, so the realistic model can later share them, and they do not count as the phase's exit criterion.
+
+### 30. The ship steers like an aircraft (2026-12-31)
+Real spacecraft keep drifting when they turn, which new players experience as broken steering. The ship's computer therefore turns the direction of flight towards the nose. Gravity still pulls, and speed won in a dive fades slowly, so flying close to a planet pays. The realistic behaviour is planned for the Engineer experience.
+
+### 31. NASA's Voyager model instead of our own (2026-12-31)
+The model built from simple shapes looked like a cartoon. NASA's has the real shapes and colours in 1.2 MB. The file has no information on shine, so the shader derives it from colour: dark is glossy blanket, yellow is metal, white is paint. The model loads only when Voyager 2 is first shown.

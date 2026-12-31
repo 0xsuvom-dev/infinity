@@ -19,6 +19,9 @@ import { AU_KM, createDisplay, displayRadii, type Display } from '../coordinates
 import { add, dot, length, normalize, scale, subtract, type Vec3 } from '../coordinates/vec3';
 import { CRAFT_ID, type FocusId } from '../missions/craft';
 import type { Trajectory } from '../missions/trajectory';
+import { flightTime } from '../flight/flight';
+import { startMission, type Mission } from '../flight/missions';
+import { createPilot, pilotCamera, stepPilot, type Pilot } from '../flight/pilot';
 import { FrameStats } from '../performance/frameStats';
 import { createJourney, type Journey } from './journey';
 import { advanceTime, clampToSupportedRange, utcMsToJdTdb } from '../time/time';
@@ -51,6 +54,8 @@ export interface Simulation {
   display: Display;
   camera: OrbitCamera;
   cameraPosition: Vec3;
+  /** The game mission in progress. It moves the camera instead of `camera`. */
+  pilot: Pilot | undefined;
   /** The scroll sequence of the start screen. */
   journey: Journey;
   frameStats: FrameStats;
@@ -82,6 +87,7 @@ export function createSimulation(ephemeris: Ephemeris, utcMs: number): Simulatio
     display,
     camera,
     cameraPosition: cameraPosition(camera, display.positions),
+    pilot: undefined,
     journey: createJourney(),
     frameStats: new FrameStats(),
     drawCalls: 0,
@@ -242,6 +248,23 @@ export function stepSimulation(sim: Simulation, deltaSeconds: number, rate: numb
   updateOrbitCamera(sim.camera, deltaSeconds);
   sim.cameraPosition = cameraPosition(sim.camera, sim.display.positions);
   return hitLimit;
+}
+
+/** Prepares a new attempt at a game mission, at its place and date. */
+export function enterMission(sim: Simulation, mission: Mission): Pilot {
+  sim.mapGoal = 0;
+  sim.mapBlend = 0;
+  setTime(sim, mission.startMs);
+  goToBody(sim, mission.body, true);
+  sim.pilot = createPilot(startMission(mission, sim.states), sim.states);
+  return sim.pilot;
+}
+
+/** Advances a game mission by one frame. */
+export function stepMission(sim: Simulation, pilot: Pilot, deltaSeconds: number, calm: boolean): void {
+  stepPilot(pilot, deltaSeconds, calm);
+  setTime(sim, flightTime(pilot.flight));
+  sim.cameraPosition = add(sim.states[pilot.flight.spec.body].position, pilotCamera(pilot));
 }
 
 /** The running simulation. Components that read it mount only after `startSimulation`. */

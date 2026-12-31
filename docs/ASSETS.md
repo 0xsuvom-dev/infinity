@@ -1,6 +1,6 @@
 # Assets
 
-No third-party models, fonts or audio are included. The interface uses system fonts.
+No third-party fonts or audio are included. The interface uses system fonts, and all sounds are generated in the browser (`flightSound.ts`).
 
 | Asset | Origin | Licence |
 | --- | --- | --- |
@@ -9,7 +9,8 @@ No third-party models, fonts or audio are included. The interface uses system fo
 | `src/engines/rendering/data/saturnRings.json` | NASA Planetary Data System, Ring-Moon Systems Node | See usage terms |
 | `public/data/solar/*` | Royal Greenwich Observatory, USAF and NOAA observations, listed in [data sources](DATA_SOURCES.md) | No licence is stated on the source pages. USAF and NOAA data are US government work. Credit D. Hathaway, Solar Cycle Science, for the sunspot compilation |
 | `public/data/missions/voyager-2.bin` | NASA/JPL Horizons | See usage terms |
-| Voyager 2 model | Built in code (`spacecraft.ts`) from dimensions published by NASA NSSDCA | Project-owned |
+| `public/data/models/voyager.glb` | [NASA Voyager 3D model](https://science.nasa.gov/resource/voyager-3d-model/). Built by `python3 tools/models/build_models.py`, which checks the source's SHA-256 | See usage terms. Credit: NASA. Changes: a stray cube removed, colour maps converted to JPEG. Shine is derived from colour in `spacecraft.ts` |
+| Player's ship, rocks, gates and explosion | Built in code (`ship.ts`, `flightView.ts`) | Project-owned, invented |
 
 ## Surface maps
 
@@ -27,7 +28,7 @@ Built by `python3 tools/textures/build_textures.py`, which needs ffmpeg. Source 
 
 ## Usage terms
 
-- NASA's media guidelines say NASA imagery, including texture maps, is generally not under US copyright. It must be credited and must not suggest endorsement.
+- NASA's media guidelines say NASA imagery, including texture maps and 3D models, is generally not under US copyright. It must be credited and must not suggest endorsement.
 - USGS lists MDIM 2.1 as "Public domain" with no use constraints. The equivalent page for the other USGS-served maps has not been checked.
 - Before public release: confirm the terms of the Greenwich sunspot data, check the remaining USGS pages and the JPL and Space Science Institute image policies, and show these credits in the application (AC-016).
 

@@ -7,6 +7,9 @@ import { MOMENTS, viewTime, type MissionMoment } from '../engines/missions/voyag
 import { eventsInYear, type AstronomicalEvent } from '../engines/astronomy/events';
 import { distance, length } from '../engines/coordinates/vec3';
 import { zoomBy } from '../engines/camera/orbitCamera';
+import { starsFor, type Loss, type Stars } from '../engines/flight/flight';
+import { missionById, MISSION_IDS, type MissionId } from '../engines/flight/missions';
+import { loadRecords, storeRecords, type Records } from '../engines/flight/records';
 import { loadQuality, storeQuality, type Quality } from '../engines/rendering/quality';
 import {
   loadSavedViews,
@@ -17,6 +20,7 @@ import {
 import {
   chaseCraft,
   craftDistance,
+  enterMission,
   goTo,
   goToBody,
   goToFacing,
@@ -34,6 +38,7 @@ import {
   storeGuideDone,
   type GuideAction,
 } from '../engines/universe/guide';
+import { LAST_STOP } from '../engines/universe/journey';
 import {
   loadPassport,
   storePassport,
@@ -55,8 +60,33 @@ export type Panel = 'menu' | 'passport' | 'info' | 'events' | 'missions' | 'save
 
 export type MissionView = 'craft' | 'planet' | 'journey';
 
+export interface FlightState {
+  readonly id: MissionId;
+  readonly stage: 'briefing' | 'flying' | 'paused' | 'won' | 'lost';
+  readonly loss?: Loss;
+  readonly seconds?: number;
+  readonly stars?: Stars;
+  /** Best time before this flight. */
+  readonly previous?: number;
+}
+
 interface UiState {
-  screen: 'start' | 'explore';
+  /** On `flight` without a `flight`, the player picks a mission. */
+  screen: 'start' | 'explore' | 'flight';
+  flight: FlightState | null;
+  records: Records;
+  recordsSaved: boolean;
+  muted: boolean;
+  /** Opens the list, or the first mission for a new player. */
+  playMissions: () => void;
+  chooseMission: () => void;
+  openMission: (id: MissionId) => void;
+  /** Starts the attempt that the briefing prepared, or a fresh one. */
+  fly: () => void;
+  pauseFlight: (paused: boolean) => void;
+  endFlight: () => void;
+  leaveFlight: () => void;
+  toggleMuted: () => void;
   /** Following the real clock. The time controls show only when this is false. */
   live: boolean;
   /** Index of the current hint. */
@@ -141,9 +171,97 @@ export function currentView(): View {
   };
 }
 
+const MUTED_KEY = 'infinity.muted';
+function loadMuted(): boolean {
+  try {
+    return window.localStorage.getItem(MUTED_KEY) === 'yes';
+  } catch {
+    return false;
+  }
+}
+function storeMuted(muted: boolean): void {
+  try {
+    window.localStorage.setItem(MUTED_KEY, muted ? 'yes' : 'no');
+  } catch {
+    // The choice still applies to this visit.
+  }
+}
+
 export const useUiStore = create<UiState>()((set, get) => ({
   // A shared link goes straight to its view.
   screen: window.location.hash.length > 1 ? 'explore' : 'start',
+  flight: null,
+  records: loadRecords(window.localStorage),
+  recordsSaved: true,
+  muted: loadMuted(),
+  playMissions: () => {
+    const [first] = MISSION_IDS;
+    if (Object.keys(get().records).length === 0) get().openMission(first);
+    else get().chooseMission();
+  },
+  chooseMission: () => {
+    const focus = get().flight ? missionById(get().flight?.id ?? 'first-flight').body : get().focus;
+    simulation.pilot = undefined;
+    get().returnToNow();
+    simulation.mapGoal = 0;
+    const place = focus === CRAFT_ID ? 'earth' : focus;
+    goToBody(simulation, place, prefersReducedMotion());
+    set({ screen: 'flight', flight: null, panel: null, map: false, focus: place });
+  },
+  openMission: (id) => {
+    const mission = missionById(id);
+    enterMission(simulation, mission);
+    set({
+      screen: 'flight', flight: { id, stage: 'briefing' }, focus: mission.body,
+      panel: null, map: false, tour: null, message: '', live: false, atTimeLimit: false,
+    });
+  },
+  fly: () => {
+    const { flight } = get();
+    if (!flight) return;
+    const pilot =
+      flight.stage === 'briefing' && simulation.pilot
+        ? simulation.pilot
+        : enterMission(simulation, missionById(flight.id));
+    pilot.running = true;
+    set({ flight: { id: flight.id, stage: 'flying' } });
+  },
+  pauseFlight: (paused) => {
+    const { flight } = get();
+    if (!simulation.pilot || flight?.stage !== (paused ? 'flying' : 'paused')) return;
+    simulation.pilot.running = !paused;
+    set({ flight: { ...flight, stage: paused ? 'paused' : 'flying' } });
+  },
+  endFlight: () => {
+    const { flight, records } = get();
+    const result = simulation.pilot?.flight;
+    if (!flight || !result) return;
+    const { id } = flight;
+    if (result.phase === 'lost') {
+      set({ flight: { id, stage: 'lost', ...(result.loss && { loss: result.loss }) } });
+      return;
+    }
+    const seconds = result.elapsed;
+    const previous = records[id];
+    const next = { ...records, [id]: Math.min(seconds, previous ?? Infinity) };
+    set({
+      flight: {
+        id, stage: 'won', seconds, stars: starsFor(result.spec, seconds), ...(previous !== undefined && { previous }),
+      },
+      records: next,
+      // If the browser refuses, the times last until the page closes; the result says so.
+      recordsSaved: storeRecords(window.localStorage, next),
+    });
+  },
+  leaveFlight: () => {
+    get().chooseMission();
+    set({ screen: 'explore' });
+  },
+  toggleMuted: () => {
+    const muted = !get().muted;
+    storeMuted(muted);
+    set({ muted });
+  },
   live: true,
   guideStep: loadGuideStep(window.localStorage),
   finding: false,
@@ -202,13 +320,14 @@ export const useUiStore = create<UiState>()((set, get) => ({
   },
   passportSaved: true,
   explore: () => {
-    const { journey, camera } = simulation;
-    // Stay near the place in view. From between the planets, start at Earth.
-    const focus = camera.focus === 'saturn' ? 'saturn' : 'earth';
+    const { journey } = simulation;
+    // The last text offers Saturn, even if the camera has not quite arrived.
+    const focus = journey.progress > LAST_STOP - 0.5 ? 'saturn' : 'earth';
     if (journey.start) goToBody(simulation, focus, prefersReducedMotion());
     set({ screen: 'explore', focus });
   },
   showStart: () => {
+    simulation.pilot = undefined;
     get().returnToNow();
     if (get().map) get().toggleMap();
     goToBody(simulation, 'earth', prefersReducedMotion());
@@ -356,7 +475,8 @@ export const useUiStore = create<UiState>()((set, get) => ({
   stopAtTimeLimit: () => set({ paused: true, atTimeLimit: true, tour: null, live: false }),
 
   openLink: (fragment) => {
-    set({ screen: 'explore' });
+    simulation.pilot = undefined;
+    set({ screen: 'explore', flight: null });
     const parsed = parseView(fragment);
     if (!parsed) {
       set({ message: 'That view link is not valid, so the current view was kept.' });

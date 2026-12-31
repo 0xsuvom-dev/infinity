@@ -19,6 +19,24 @@ No mode menu appears until a second experience is playable.
 3. Change time to see how it develops.
 4. Save the view, or send it to someone.
 
+## Missions
+
+Short flights that test skill, open from the first click. The loop is: fly, fail, try again within a second, improve the time, earn stars.
+
+| Mission | Place | What makes it tense |
+| --- | --- | --- |
+| First flight | Earth | Speed close to the ground; teaches steering and boost |
+| The far side | Moon | Low flight, no contact with Earth |
+| Broken moon | Mars | Dodging rocks. A near miss gives boost, so risk pays |
+| Ring dive | Saturn | Three crossings through measured gaps; ice elsewhere |
+| Jupiter run | Jupiter | A shield that drains faster the lower you fly |
+| Outrun the storm | Mercury | A countdown to reach the shadow |
+
+- Places, sizes, distances and gravity are real. Ship, gates and stories are invented, and each briefing says which is which.
+- Every mission must be winnable by the slow automatic pilot without boost, and earn three stars with the perfect one.
+- Three stars need boost and a good line. All missions are open from the start.
+- To add a mission, add an entry to `MISSIONS` and a course to `courseFor`; the tests then fly it.
+
 ## Rules for every feature
 
 - Say what is real, calculated or invented, where the player sees it.

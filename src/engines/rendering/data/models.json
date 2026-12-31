@@ -1,0 +1,12 @@
+{
+  "voyager": {
+    "file": "data/models/voyager.glb",
+    "bytes": 1222208,
+    "sha256": "4a84de0a1d7e020f2e457d351f57c169e9cf97ae444c46e104ac5171e6e96a70",
+    "triangles": 20378,
+    "source": "https://science.nasa.gov/resource/voyager-3d-model/",
+    "sourceFile": "https://assets.science.nasa.gov/content/dam/science/psd/solar/2023/09/v/Voyager.glb",
+    "sourceSha256": "5338241f2e89e9cfe3ebb82f519b4cad64c97e66883cccba6fdda98667aec731",
+    "credit": "NASA"
+  }
+}

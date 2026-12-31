@@ -15,7 +15,22 @@
 | `N` | Return to the current time at normal speed |
 | `P` | Show or hide performance statistics |
 
-Everything else is in the menu and the passport, top right. Shortcuts do nothing on the start screen.
+## Flying a mission
+
+| Input | Action |
+| --- | --- |
+| Arrow keys or `W` `A` `S` `D` | Steer. Up raises the nose |
+| Drag, with mouse or finger | Steer, like a joystick from where the drag began |
+| `Space` | Boost. Touch screens have a button |
+| `Shift` | Brake |
+| `R` | Start again |
+| `Esc` or `P` | Pause and continue. Leaving the window pauses too |
+| `M` | Sound on or off |
+| `Enter` | Press the main button on a card |
+
+## Elsewhere
+
+Everything else is in the menu and the passport, top right. On the start screen, scroll, the arrow keys, Space and Page Down move through the opening sequence; the other shortcuts do nothing there.
 
 The first visit shows three hints: drag, scroll, pick a planet. Each goes away when done. **How to move** in the menu shows them again.
 

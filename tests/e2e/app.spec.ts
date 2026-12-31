@@ -331,7 +331,7 @@ test('says when the Voyager 2 path cannot be loaded', async ({ page }) => {
   await expect(page.getByRole('button', { name: 'Play the 5-minute tour' })).toBeVisible();
 });
 
-test('starts with two choices and guides the first minute', async ({ page }) => {
+test('starts with clear choices and guides the first minute', async ({ page }) => {
   await page.goto('/');
   await expect(page.getByRole('button', { name: 'Fly with Voyager 2' }).first()).toBeVisible();
   await expect(page.getByRole('navigation')).toBeHidden();
@@ -403,21 +403,26 @@ test('scrolls from Earth out to the whole Solar System', async ({ page }, info) 
   const start = page.getByRole('region', { name: 'Start' });
   const scrollTo = async (stop: number, name: string) => {
     await start.evaluate((e, part) => e.scrollTo(0, (e.scrollHeight - e.clientHeight) * part), stop / 5);
-    await expect(start).toHaveAttribute('data-stop', name);
+    await expect(start).toHaveAttribute('data-stop', name, { timeout: 15_000 });
   };
   // The page has focus, so the keyboard scrolls it.
+  await expect(start).toBeFocused();
   await page.keyboard.press('PageDown');
-  await expect.poll(() => start.evaluate((e) => e.scrollTop)).toBeGreaterThan(100);
+  // Page Down covers half the way. The page finishes it, so scrolling never ends between texts.
+  await expect
+    .poll(() => start.evaluate((e) => (e.scrollTop / (e.scrollHeight - e.clientHeight)) * 5))
+    .toBeCloseTo(1, 2);
+  await expect(page.getByRole('heading', { name: 'This is Earth right now' })).toBeVisible();
 
   await scrollTo(2, 'moon');
-  await expect(page.getByText(/^You are 1,[34]\d\d,\d00 km from Earth$/)).toBeVisible({ timeout: 10_000 });
+  await expect(page.getByText(/^You are 1,[23]\d\d,\d00 km from Earth$/)).toBeVisible({ timeout: 10_000 });
   await scrollTo(4, 'planets');
   await expect(page.getByText(/^You are 1[23]\.\d+ billion km from Earth$/)).toBeVisible({ timeout: 10_000 });
-  await expect(page.locator('.label', { hasText: 'Neptune' })).toBeVisible();
+  await expect(page.locator('.label-name', { hasText: 'Neptune' })).toBeVisible();
   await page.screenshot({ path: info.outputPath('journey-planets.png') });
 
   await scrollTo(5, 'saturn');
-  await start.getByRole('button', { name: 'Explore freely' }).last().click();
+  await start.getByRole('button', { name: 'Explore freely' }).click();
   await expect(destination(page, 'Saturn')).toHaveAttribute('aria-current', /.+/);
 
   await openMenu(page, 'Start screen');
@@ -427,11 +432,22 @@ test('scrolls from Earth out to the whole Solar System', async ({ page }, info) 
   expect(errors).toEqual([]);
 });
 
+test('shows every stop even when one swipe scrolls to the end', async ({ page }) => {
+  await page.goto('/');
+  const start = page.getByRole('region', { name: 'Start' });
+  await start.evaluate((e) => e.scrollTo(0, e.scrollHeight));
+  for (const stop of ['earth', 'moon', 'sun', 'planets', 'saturn']) {
+    await expect(start).toHaveAttribute('data-stop', stop);
+  }
+  await expect(page.getByRole('button', { name: 'Explore freely' })).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
 test('cuts between views instead of flying when motion is reduced', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/');
   const start = page.getByRole('region', { name: 'Start' });
   await start.evaluate((e) => e.scrollTo(0, ((e.scrollHeight - e.clientHeight) * 1.7) / 5));
-  await expect(page.getByText(/^You are 1,[34]\d\d,\d00 km from Earth$/)).toBeVisible({ timeout: 1500 });
+  await expect(page.getByText(/^You are 1,[23]\d\d,\d00 km from Earth$/)).toBeVisible({ timeout: 1500 });
   expect(errors).toEqual([]);
 });

@@ -1,4 +1,4 @@
-import { useFrame } from '@react-three/fiber';
+import { useFrame, useThree } from '@react-three/fiber';
 import { useEffect, useMemo, useRef } from 'react';
 import {
   Matrix4,
@@ -14,12 +14,13 @@ import { BODIES, BODY_IDS, mapBodies, type BodyId } from '../astronomy/bodies';
 import { orientation } from '../astronomy/orientation';
 import { smoothstep, viewOffset } from '../camera/orbitCamera';
 import { toRenderSpace } from '../coordinates/renderFrame';
-import { length, ZERO } from '../coordinates/vec3';
+import { distance, length, ZERO } from '../coordinates/vec3';
 import { createJourney, stepJourney } from '../universe/journey';
 import {
   goToBody,
   simulation,
   stateOf,
+  stepMission,
   stepSimulation,
   telescopeLostSun,
   turnCamera,
@@ -27,6 +28,7 @@ import {
 import { createAtmosphereMaterial, shellRadius } from './atmosphere';
 import { Bloom } from './Bloom';
 import { adaptExposure, craftSunlight, exposureFor, sunDiscLevel, sunlightLevel } from './exposure';
+import { aimCamera, FlightView } from './flightView';
 import { updateLabels } from './labels';
 import { MissionPath } from './MissionPath';
 import { Orbits } from './Orbits';
@@ -55,6 +57,12 @@ const START_TURN_RATE = 0.012;
 /** Fraction of the width. */
 const START_SHIFT = 0.2;
 const SHIFT_SECONDS = 0.5;
+/** Brighter fill during missions, so that a pilot can see the ground at night. */
+const FLIGHT_FILL = 0.05;
+const BRIEFING_SHIFT = 0.17;
+/** Radians. */
+const BOOST_SHAKE = 0.004;
+const CRASH_SHAKE = 0.05;
 
 export function SolarScene() {
   const meshes = useRef(new Map<BodyId, Mesh>());
@@ -62,12 +70,18 @@ export function SolarScene() {
   const shift = useRef(useUiStore.getState().screen === 'start' ? START_SHIFT : 0);
   const lower = useRef(0);
   const exposure = useRef<number | undefined>(undefined);
+  const flying = useUiStore((s) => s.flight !== null);
   const steps = useUiStore((s) => s.quality.atmosphereSteps);
 
   const sphere = useMemo(() => new SphereGeometry(1, 192, 96), []);
   const ringGeometry = useMemo(() => createRingGeometry(), []);
   const ringMap = useMemo(() => createRingTexture(), []);
-  const voyager = useMemo(() => createVoyager(), []);
+  const renderer = useThree((s) => s.gl);
+  const voyager = useMemo(
+    () => createVoyager(renderer, () => useUiStore.getState().setMessage('The picture of Voyager 2 could not be loaded.')),
+    [renderer],
+  );
+  const flight = useMemo(() => new FlightView(), []);
   const sunlight = useMemo(() => mapBodies(() => createSunlightUniforms()), []);
   const sun = useMemo(() => new SunView(sphere), [sphere]);
   const surfaces = useMemo(
@@ -83,10 +97,10 @@ export function SolarScene() {
 
   useEffect(
     () => () => {
-      for (const resource of [sphere, ringGeometry, ringMap, sun, ringMaterial, voyager]) resource.dispose();
+      for (const resource of [sphere, ringGeometry, ringMap, sun, ringMaterial, voyager, flight]) resource.dispose();
       for (const id of BODY_IDS) surfaces[id].dispose();
     },
-    [sphere, ringGeometry, ringMap, sun, ringMaterial, voyager, surfaces],
+    [sphere, ringGeometry, ringMap, sun, ringMaterial, voyager, flight, surfaces],
   );
   useEffect(
     () => () => {
@@ -100,10 +114,14 @@ export function SolarScene() {
     const ui = useUiStore.getState();
     const atStart = ui.screen === 'start';
     const { journey } = simulation;
+    const calm = prefersReducedMotion();
+    const { pilot } = simulation;
+    // Slow frames slow the game down instead of making the ship jump.
+    if (pilot) stepMission(simulation, pilot, Math.min(delta, 0.1), calm);
+    else if (stepSimulation(simulation, delta, currentRate(ui))) ui.stopAtTimeLimit();
     if (atStart && !journey.start && !prefersReducedMotion()) {
       turnCamera(START_TURN_RATE * Math.min(delta, 0.1), 0);
     }
-    if (stepSimulation(simulation, delta, currentRate(ui))) ui.stopAtTimeLimit();
     if (atStart) stepJourney(simulation, Math.min(delta, 0.1), prefersReducedMotion());
     else if (journey.start) simulation.journey = createJourney();
     ui.followTour();
@@ -159,7 +177,7 @@ export function SolarScene() {
       sunLocal.y /= polarRatio;
     }
     const { craft } = simulation;
-    voyager.place(craft && trueScale
+    voyager.place(craft && trueScale && !pilot
       ? {
           position: toRenderSpace(craft.position, cameraPosition),
           // The antenna points at Earth. The roll around that line is arbitrary.
@@ -169,13 +187,26 @@ export function SolarScene() {
       : undefined);
     light.current?.position.set(...toRenderSpace(display.positions.sun, cameraPosition));
 
+    const view = camera as PerspectiveCamera;
+    const place = states[focus === 'voyager-2' ? 'earth' : focus].position;
+    flight.update(
+      pilot, place, states.sun.position, cameraPosition,
+      craftSunlight(Math.max(distance(place, states.sun.position), 1), exposure.current),
+      gl, pilot?.running === false && ui.flight?.stage === 'paused' ? 0 : Math.min(delta, 0.1), calm,
+    );
     // The camera never leaves the render origin; only its orientation changes.
-    const [x, y, z] = toRenderSpace(ZERO, viewOffset(simulation.camera));
-    camera.position.set(0, 0, 0);
-    camera.lookAt(x, y, z);
-    camera.updateMatrixWorld();
+    if (pilot) {
+      const lost = pilot.flight.phase === 'lost';
+      const shake = calm || !pilot.running ? 0 : lost ? CRASH_SHAKE * Math.exp(-4 * pilot.ended) : pilot.flight.boosting ? BOOST_SHAKE : 0;
+      aimCamera(view, pilot, shake);
+    } else {
+      const [x, y, z] = toRenderSpace(ZERO, viewOffset(simulation.camera));
+      camera.position.set(0, 0, 0);
+      camera.lookAt(x, y, z);
+      camera.updateMatrixWorld();
+    }
     // The start screen puts Earth to the right of the title, then it glides to the middle.
-    const shiftGoal = atStart ? START_SHIFT : 0;
+    const shiftGoal = atStart ? START_SHIFT : ui.screen === 'flight' && ui.flight?.stage !== 'flying' ? BRIEFING_SHIFT : 0;
     const ease = prefersReducedMotion() ? 1 : 1 - Math.exp(-delta / SHIFT_SECONDS);
     shift.current += (shiftGoal - shift.current) * ease;
     if (Math.abs(shift.current - shiftGoal) < 1e-4) shift.current = shiftGoal;
@@ -183,9 +214,10 @@ export function SolarScene() {
     if (atStart) lower.current = simulation.journey.lower;
     else lower.current *= 1 - ease;
     const { width, height } = size;
-    (camera as PerspectiveCamera).zoom = simulation.camera.magnification;
-    (camera as PerspectiveCamera).setViewOffset(width, height, -shift.current * width, -lower.current * height, width, height);
-    updateLabels(simulation, camera as PerspectiveCamera, size.width, size.height, atStart ? 'start' : ui.panel === null ? 'clear' : 'panel');
+    view.zoom = pilot ? pilot.zoom : simulation.camera.magnification;
+    view.setViewOffset(width, height, -shift.current * width, -lower.current * height, width, height);
+    if (pilot) flight.mark(pilot, place, cameraPosition, view);
+    updateLabels(simulation, view, size.width, size.height, atStart ? 'start' : ui.panel === null ? 'clear' : 'panel');
 
     simulation.frameStats.record(delta * 1000);
     // Counters of the previous frame, summed over the scene and every effect pass.
@@ -202,7 +234,7 @@ export function SolarScene() {
       {/* decay 0: each body's `sunlight` uniform applies distance and exposure instead. */}
       <pointLight ref={light} intensity={SUN_IRRADIANCE} decay={0} color="#fffaf4" />
       {/* Faint fill, so a night side can still be told from empty space. Not physical. */}
-      <ambientLight intensity={0.012} />
+      <ambientLight intensity={flying ? FLIGHT_FILL : 0.012} />
       {BODY_IDS.map((id) => {
         const atmosphere = atmospheres[id];
         return (
@@ -224,6 +256,7 @@ export function SolarScene() {
         );
       })}
       <primitive object={voyager.group} />
+      <primitive object={flight.group} />
       <Orbits />
       <MissionPath />
       <Bloom />

@@ -1,6 +1,14 @@
 # Progress
 
-**Active phase:** 2, Cinematic presentation. The visual core, Voyager 2, a simpler interface and the universe passport are built; next is a trial with new players.
+**Active phase:** 3, Spaceflight. Six playable missions are built, ahead of the engineering-grade flight model. Phase 2 lacks only its trial with new players.
+
+## Phase 3 so far (2026-12-31)
+
+- A ship to fly, with real gravity from every body, steering, boost, brake, crashes and instant retry
+- Six missions with time limits, stars and saved best times
+- Sound made in the browser
+
+Phase 3's exit criterion is not met: there is no Earth-to-Moon transfer, fuel mass, attitude dynamics or orbit planning yet.
 
 ## Phase 2 so far (2026-12-31)
 
@@ -9,8 +17,9 @@
 - Atmospheres for Earth, Venus and Mars; Earth's clouds, city lights and sun glint
 - Saturn's rings from Voyager 2 measurements, with shadows both ways
 - A blazing Sun with recorded sunspots and flares
-- Voyager 2: real path, tour, sourced timeline and camera views
+- Voyager 2: NASA's 3D model with physically based materials, real path, tour, sourced timeline and camera views
 - Start screen, clear view with one menu, first-minute hints and plain wording
+- Scroll sequence on the start screen, from Earth to the whole Solar System and Saturn
 - Universe passport with 22 stamps, and a telescope view for transits
 - Graphics presets and custom settings
 - Tests in WebKit, Safari's engine. Firefox is still untested ([known issues](KNOWN_ISSUES.md))
@@ -32,8 +41,8 @@ Application, architecture, tests, documentation and performance baseline.
 
 ## Next
 
-1. Let 3 to 5 people try it without help, and note where they get stuck.
-2. Scroll sequence around the start screen.
+1. Let 3 to 5 people play the missions without help. Note where they crash, what they repeat and when they stop, then adjust difficulty.
+2. Tune the feel of steering and boost from that.
 3. Firefox and real Safari tests.
 
 ## Documents not yet created

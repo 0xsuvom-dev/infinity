@@ -181,16 +181,17 @@ select {
 /* Start screen: a page that scrolls over the live scene. */
 .start { position: absolute; inset: 0; overflow-y: auto; scrollbar-width: none; }
 .start:focus-visible { outline: none; }
+/* The page is long only to give the scroll wheel its range. The stage itself stays in view. */
+.start::after { content: ''; display: block; height: 850dvh; }
+.stage { position: sticky; top: 0; height: 100dvh; }
 .start section {
-  min-height: 100dvh;
+  position: absolute;
+  inset: 0 auto 0 clamp(1.5rem, 8vw, 8rem);
   width: min(26rem, calc(100vw - 3rem));
-  margin-left: clamp(1.5rem, 8vw, 8rem);
   display: flex;
   flex-direction: column;
   justify-content: center;
 }
-/* Room to travel between two texts. */
-.start section + section { margin-top: 70dvh; }
 .start h1 { font-size: clamp(2.5rem, 5vw, 4rem); line-height: 1.1; letter-spacing: 0.18em; }
 .start h2 { font-size: clamp(2rem, 3.4vw, 2.75rem); text-wrap: balance; }
 .start p { margin-top: 0.75rem; font-size: 1.25rem; }
@@ -345,4 +346,126 @@ summary { cursor: pointer; color: var(--cyan); }
 @media (prefers-reduced-motion: no-preference) {
   .stamp-notice .stamp { animation: press 0.35s cubic-bezier(0.2, 0.9, 0.3, 1); }
   @keyframes press { from { opacity: 0; scale: 1.7; } }
+}
+
+/* Missions */
+.stars i { font-style: normal; color: var(--line); }
+.stars i[data-on='true'] { color: var(--amber); }
+.mission-picker, .flight-card {
+  position: absolute;
+  inset: auto auto auto clamp(1rem, 6vw, 6rem);
+  top: 50%;
+  translate: 0 -50%;
+  width: min(29rem, calc(100vw - 2rem));
+  max-height: calc(100dvh - 2rem);
+  overflow-y: auto;
+  padding: 1.4rem 1.6rem;
+  background: rgb(5 6 7 / 0.84);
+  border-radius: 8px;
+}
+.mission-picker h2, .flight-card h2 { font-size: 2rem; }
+.mission-picker ol { list-style: none; margin: 1rem 0; padding: 0; display: grid; gap: 0.4rem; }
+.mission-picker li button {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 0.9rem;
+  width: 100%;
+  padding: 0.7rem 0.9rem;
+  text-align: left;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+}
+.mission-picker li button:hover { border-color: var(--cyan); background: rgb(42 50 55 / 0.5); }
+.mission-picker li .dot { width: 1.6rem; height: 1.6rem; box-shadow: inset -0.4rem -0.2rem 0.5rem rgb(0 0 0 / 0.7); }
+.mission-picker li span { font-size: 1.125rem; }
+.mission-picker li small { display: block; font-size: 0.875rem; color: var(--text-muted); }
+.score { text-align: right; }
+.mission-picker .note, .flight-card .note { margin-top: 0.9rem; font-size: 0.875rem; color: var(--text-muted); }
+.flight-card p { margin-top: 0.6rem; font-size: 1.125rem; }
+.flight-card .danger-text { color: var(--amber); }
+.flight-card .buttons { margin-top: 1.2rem; flex-wrap: wrap; }
+.flight-card .stars { font-size: 3rem; line-height: 1; }
+.flight-card .result { font-size: 2.5rem; font-variant-numeric: tabular-nums; }
+.controls { margin: 1rem 0 0; display: grid; gap: 0.35rem; }
+.controls > div { display: grid; grid-template-columns: 9.5rem 1fr; align-items: center; }
+.controls dd { text-align: left; }
+kbd {
+  display: inline-block;
+  min-width: 1.7rem;
+  padding: 0.1rem 0.45rem;
+  font: inherit;
+  font-size: 0.875rem;
+  text-align: center;
+  color: var(--text);
+  border: 1px solid var(--text-muted);
+  border-bottom-width: 3px;
+  border-radius: 4px;
+}
+.flight, .instruments { position: absolute; inset: 0; overflow: hidden; }
+.instruments { pointer-events: none; text-shadow: 0 0 8px var(--ink), 0 0 3px var(--ink); user-select: none; }
+.instruments[data-stage='briefing'] > :not(.danger) { visibility: hidden; }
+.instruments:is([data-stage='won'], [data-stage='lost']) > :is(.gauges, .clock, .touch-boost) { visibility: hidden; }
+.stick { position: absolute; inset: 0; touch-action: none; }
+.instruments[data-stage='flying'] .stick { pointer-events: auto; }
+.flight-tools { position: absolute; top: var(--edge); right: var(--edge); margin: 0; }
+.clock { position: absolute; top: var(--edge); left: 50%; translate: -50% 0; display: grid; justify-items: center; }
+.seconds { font-size: 3.25rem; line-height: 1; font-weight: 500; font-variant-numeric: tabular-nums; }
+.clock small { margin-top: 0.3rem; font-size: 1rem; color: var(--amber); }
+.gates { position: absolute; top: var(--edge); left: var(--edge); font-size: 2rem; transform-origin: left top; font-variant-numeric: tabular-nums; }
+.gates small { font-size: 1rem; color: var(--text-muted); }
+.count-in { position: absolute; top: 24%; left: 50%; translate: -50% 0; font-size: 7rem; line-height: 1; font-weight: 600; }
+.warning { position: absolute; top: 19%; left: 50%; translate: -50% 0; font-size: 1.75rem; font-weight: 600; color: var(--amber); white-space: nowrap; }
+p.praise { color: var(--cyan); }
+.gauges { position: absolute; bottom: var(--edge); left: 50%; translate: -50% 0; width: min(24rem, calc(100vw - 2rem)); padding: 0.6rem 0.9rem; background: rgb(5 6 7 / 0.55); border-radius: 6px; display: grid; gap: 0.4rem; }
+.gauges p { display: flex; justify-content: space-between; font-size: 1.125rem; font-variant-numeric: tabular-nums; }
+.gauge { display: grid; grid-template-columns: 3.75rem 1fr; align-items: center; }
+.gauge div { height: 0.6rem; background: rgb(42 50 55 / 0.8); border-radius: 3px; overflow: hidden; }
+.gauge b { display: block; height: 100%; background: var(--cyan); transform-origin: left; }
+.gauge b[data-low='true'] { background: var(--amber); }
+.gauge.shield b { background: #8ee08e; }
+.gauge.shield b[data-low='true'] { background: #ff6a4d; }
+.pointer { position: absolute; width: 0; height: 0; color: var(--amber); }
+.pointer i { position: absolute; inset: -1.1rem; border: 2px solid; border-radius: 50%; opacity: 0.65; }
+.pointer[data-outside='true'] i {
+  opacity: 1;
+  border: 0;
+  border-radius: 0;
+  background: currentColor;
+  clip-path: polygon(50% 0, 92% 88%, 50% 66%, 8% 88%);
+  rotate: var(--turn);
+}
+.pointer span { position: absolute; top: 1.4rem; left: 0; translate: -50% 0; white-space: nowrap; font-size: 0.9375rem; font-variant-numeric: tabular-nums; }
+.danger { position: absolute; inset: 0; opacity: var(--danger, 0); background: radial-gradient(ellipse at center, transparent 45%, #ff4a1c 130%); }
+.flash { position: absolute; inset: 0; background: #ffe2b8; opacity: 0; }
+.touch-boost {
+  display: none;
+  position: absolute;
+  right: var(--edge);
+  bottom: 5rem;
+  width: 6.5rem;
+  height: 6.5rem;
+  font-size: 1.25rem;
+  background: rgb(5 6 7 / 0.6);
+  border: 2px solid var(--cyan);
+  border-radius: 50%;
+  touch-action: none;
+}
+.touch-boost:active { color: var(--ink); background: var(--cyan); }
+@media (pointer: coarse) { .instruments[data-stage='flying'] .touch-boost { display: block; pointer-events: auto; } }
+@media (prefers-reduced-motion: no-preference) {
+  .flight-card { animation: appear 0.35s ease-out backwards; }
+  .flash { animation: flash 0.7s ease-out; }
+  .flight-card .stars i { display: inline-block; animation: press 0.35s cubic-bezier(0.2, 0.9, 0.3, 1) backwards; }
+  .flight-card .stars i:nth-child(1) { animation-delay: 0.9s; }
+  .flight-card .stars i:nth-child(2) { animation-delay: 1.15s; }
+  .flight-card .stars i:nth-child(3) { animation-delay: 1.4s; }
+  @keyframes flash { from { opacity: 0.85; } }
+}
+@media (max-height: 32rem) {
+  .gauges { left: var(--edge); translate: none; width: 15rem; }
+  .seconds { font-size: 2.25rem; }
+  .warning { font-size: 1.25rem; }
+  .count-in { font-size: 4rem; }
+  .touch-boost { bottom: var(--edge); }
 }

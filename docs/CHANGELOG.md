@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- **Play:** fly your own ship in six missions. Race low around Earth, skim the far side of the Moon, dodge a shattered moon at Mars, dive through the gaps in Saturn's rings, graze Jupiter before the shield fails, and outrun a solar storm to Mercury's shadow. Each has a time limit, three stars and a saved best time.
+- Real gravity acts on the ship. Hitting the ground, thick rings or rocks destroys it, and one key starts again.
+- Sound for the engine, gates, warnings and crashes, with a switch to turn it off.
+- Voyager 2 is NASA's own 3D model with physically based foil, paint and metal, in place of the simple shapes.
+- The start screen scrolls. It pulls back from Earth to the Moon, the planets' paths and the whole Solar System, then flies to Saturn. All of it is the live scene at true scale, and it can be skipped at any point.
 - Passport with 22 stamps for places, Voyager 2 flybys, eclipses, transits, solar flares and special views. Stamps are given for what is on screen and stay after a reload. Empty stamps say how to get them, and all but one can take you there.
 - Transits of Mercury and Venus are shown through a telescope, with the planet as a dark dot on the Sun. Before, the planet hid the whole Sun and the view was black.
 - Start screen with two choices: fly with Voyager 2, or explore freely.

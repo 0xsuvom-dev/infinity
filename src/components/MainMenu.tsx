@@ -19,7 +19,7 @@ async function copyLink(): Promise<void> {
 export function MainMenu() {
   const map = useUiStore((s) => s.map);
   const showOrbits = useUiStore((s) => s.showOrbits);
-  const { setPanel, toggleMap, toggleOrbits, openTime, startGuide, showStart } =
+  const { setPanel, toggleMap, toggleOrbits, openTime, startGuide, showStart, chooseMission } =
     useUiStore.getState();
   const openMap = () => {
     toggleMap();
@@ -29,6 +29,12 @@ export function MainMenu() {
     <section aria-label="Menu">
       <Finder />
       <ul className="menu">
+        <li>
+          <button type="button" onClick={chooseMission}>
+            <span>Missions</span>
+            <small>Fly fast, dive deep, beat the clock</small>
+          </button>
+        </li>
         <li>
           <button type="button" onClick={() => setPanel('missions')}>
             <span>Voyager 2</span>

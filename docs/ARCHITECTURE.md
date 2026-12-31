@@ -6,12 +6,14 @@
 | --- | --- | --- |
 | Astronomical simulation | `src/engines/astronomy`, `time`, `universe` | Double precision, no React or three.js |
 | Missions | `src/engines/missions` | Trajectories, historical record, tour timing. No React or three.js |
+| Flight | `src/engines/flight` | Piloted ship, courses, chase camera, best times. No React or three.js |
+| Sound | `src/engines/audio` | Web Audio, no recordings |
 | Camera | `src/engines/camera` | Pure functions over a plain state object |
 | Coordinates | `src/engines/coordinates` | `Vec3`, render space, map scale |
 | Rendering | `src/engines/rendering` | React Three Fiber |
 | Interface | `src/components`, `src/app`, `src/stores` | React DOM and Zustand |
-| Data pipeline | `tools/astronomy`, `tools/validation`, `tools/textures`, `tools/solar`, `tools/missions` | Offline Python, standard library only; textures also need ffmpeg |
-| Near-field physics | Not built | Phase 3 (orbital) and Phase 4 (Rapier) |
+| Data pipeline | `tools/astronomy`, `tools/validation`, `tools/textures`, `tools/solar`, `tools/missions`, `tools/models` | Offline Python, standard library only; textures and models also need ffmpeg |
+| Near-field physics | Not built | Phase 4 (Rapier) |
 
 ## Startup
 
@@ -29,7 +31,7 @@ The sunspot and flare record loads after that, into `simulation.solar`. Without 
 
 `Orbits` then updates its lines at priority 0, and React Three Fiber renders. The priority matters: child effects register before their parent's, so equal priorities would draw orbits one frame late.
 
-`simulation` is a mutable object outside React. The store holds only interface state. `screen` is `start` or `explore`; a shared link skips the start screen. `live` is true while time follows the real clock, and the time controls show only when it is false. `panel` is null when the view is clear. Components that show live values poll `simulation` at 10 Hz and write text directly to the DOM.
+`simulation` is a mutable object outside React. The store holds only interface state. `screen` is `start`, `explore` or `flight`; a shared link skips the start screen. `live` is true while time follows the real clock, and the time controls show only when it is false. `panel` is null when the view is clear. Components that show live values poll `simulation` at 10 Hz and write text directly to the DOM.
 
 ## Physical and display state
 
@@ -62,6 +64,17 @@ To add a body, add a series to the pipeline and an entry to `BODY_IDS`.
 - `simulation.chase` keeps a planet behind the spacecraft until the player turns the camera or goes elsewhere.
 - `tourRate` and `tourShot` are pure functions of simulated time, so the tour has no state besides the current shot. Any other navigation or time control ends it.
 
+## Flight
+
+`simulation.pilot` exists while a game mission is open. `stepMission` then replaces `stepSimulation`: it advances the flight, sets the date from it and places the camera behind the ship.
+
+- `stepFlight` runs fixed steps of 1/120 s, so the same steering gives the same flight at any frame rate. Positions are km from the mission's body. Slow frames slow the game down.
+- `gravity` sums every body and subtracts the pull on the central one. The engine then turns the velocity towards the nose, within a limited acceleration.
+- `missions.ts` lays each course out from the true directions of the Sun, Earth and the pole on the mission's date.
+- `flight.events` is a queue. `FlightHud` empties it once per frame to play sounds and end the flight. It also writes keys and drags into `pilot.controls`.
+- `FlightView` draws the ship, gates, rocks and explosion. The ship reflects a small generated environment (`environment.ts`), turned so that the planet is below.
+- `autopilot` exists for tests only.
+
 ## Events
 
 `events.ts` finds events by locating zero crossings and minima of angles computed from the ephemeris. It has no tables of dates, so its tests can compare against published catalogues.
@@ -71,6 +84,10 @@ To add a body, add a series to the pipeline and an entry to `BODY_IDS`.
 `viewLink.ts` defines one text format for both. It carries a format version and dataset version. `parseView` treats its input as untrusted. Raising the version requires keeping a parser for the old one.
 
 Saved views use `localStorage`: they are small, and reads are synchronous. Game progress will use IndexedDB with migrations (PRD section 37).
+
+## Start sequence
+
+`StartScreen` turns scroll position into `simulation.journey.goal`, counted in stops. After `stepSimulation`, `stepJourney` eases towards it, at a limited speed so that no stop is skipped, and sets the whole camera. `journeyPoses` lists the views, which depend on where the bodies are now. While the page is at the top the camera is free. Choosing to play hands the same camera to a normal flight. To add a stop, add a pose, a name in `JOURNEY_STOPS` and a section in `StartScreen`.
 
 ## Passport
 

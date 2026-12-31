@@ -5,6 +5,7 @@ import { STAMPS, stampCount } from '../engines/universe/passport';
 import { useUiStore } from '../stores/uiStore';
 import { CraftFacts } from './CraftFacts';
 import { Destinations } from './Destinations';
+import { FlightHud } from './FlightHud';
 import { EventsPanel } from './EventsPanel';
 import { GraphicsPanel } from './GraphicsPanel';
 import { Guide } from './Guide';
@@ -94,13 +95,14 @@ function MapNotice() {
 
 /** Only what the moment needs: tools for time, the map and the tour appear while in use. */
 export function Hud() {
-  const start = useUiStore((s) => s.screen === 'start');
+  const screen = useUiStore((s) => s.screen);
   const touring = useUiStore((s) => s.tour !== null);
   const panel = useUiStore((s) => s.panel);
   const live = useUiStore((s) => s.live);
   const map = useUiStore((s) => s.map);
   const showPerformance = useUiStore((s) => s.showPerformance);
-  if (start) return <StartScreen />;
+  if (screen === 'start') return <StartScreen />;
+  if (screen === 'flight') return <FlightHud />;
   return (
     <div className="hud">
       <h1>INFINITY</h1>

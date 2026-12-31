@@ -111,6 +111,8 @@ NASA eclipse predictions by Fred Espenak and Jean Meeus, NASA GSFC.
 
 ## Not real data
 
+- Everything a mission adds: ship, engine, speeds, gates, rocks at Mars, shield and storm timing. Gravity, sizes, positions and the ring profile in missions are the real data above. The fate of Phobos, breaking apart in tens of millions of years, follows [NASA](https://www.nasa.gov/solar-system/mars-moon-phobos-is-slowly-falling-apart/).
+
 - The star background is procedural (fixed seed) and decorative.
 - The colours of Venus, Uranus and Neptune are representative, not measured.
 - Map mode distances and sizes are deliberately distorted and labelled.

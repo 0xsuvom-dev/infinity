@@ -10,7 +10,13 @@
 - City lights and the red of a lunar eclipse are brighter than reality, and a faint fill keeps night sides visible.
 - Saturn's F ring looks dashed from far away because it is thinner than a pixel.
 - Voyager 2's path until August 1989 is a reconstruction JPL calls rough, and future positions are predictions.
-- Voyager 2's boom angles, instrument shapes, colours and roll are approximate. Its antenna always points at Earth; the real spacecraft sometimes turned away. A faint fill light keeps its dark side visible, and planets cast no shadow on it.
+- Missions: the ship, its engine, its speed, the gates, the speed lines and the rocks at Mars are invented. Time runs 60 to 420 times faster. The interface says so.
+- Missions: the flight computer turns the direction of flight towards the nose, so orbits cannot be coasted as in reality. There is no fuel mass, no torque and no Earth-to-Moon transfer.
+- Missions: gravity uses the planet positions of the mission's start for the whole flight, which lasts less than ten hours of simulated time.
+- Missions: a crash into Saturn's rings needs a place that blocks about 40% of light or more. The thin C ring and the Cassini Division can be crossed freely, which a real ship could not count on.
+- Missions: difficulty was tuned with an automatic pilot, one perfect and one with slow reactions. People have not played them yet. There is no gamepad support or key rebinding.
+- Missions: the darkness of night sides is reduced, so that the ground can be seen.
+- Voyager 2 is NASA's model, but how its surfaces shine is approximate, and its reflections are a generic glow instead of the real surroundings. Its antenna always points at Earth; the real spacecraft sometimes turned away. Planets cast no shadow on it.
 - The planets' moons, apart from Earth's, are missing from the flybys. So are the rings of Jupiter, Uranus and Neptune.
 - Launch itself is not shown. The path begins 63 minutes later.
 - On a low battery Chrome may limit the page to 30 fps to save energy.
@@ -31,5 +37,7 @@
 - When the tab is hidden, simulated time stops. Press `N` to return to the current time.
 - three.js logs a `THREE.Clock` deprecation warning. It comes from React Three Fiber 9.8.2.
 - Chrome and WebKit are tested. Safari itself has not been opened, and Edge is untested. Firefox is untested: Playwright's Firefox 162 stops on this Mac with "Could not find profile folder" before it loads a page.
-- The interface is designed for desktop sizes, checked down to 1100 x 700, and has no small-screen layout. Zooming needs a wheel, trackpad or keyboard; pinching a touch screen does not work.
+- The interface is designed for desktop sizes, checked down to 1100 x 700. Only missions have a small-screen layout, checked at 844 x 390 with simulated touch and not on a phone. Zooming needs a wheel, trackpad or keyboard; pinching a touch screen does not work.
+- The scroll sequence has no launch, interstellar or galaxy scene ([decision 27](DECISIONS.md)). Its stars are decoration, and it says so.
 - No new player has tried the interface yet.
+- The main script is about 1.3 MB (390 kB compressed), mostly three.js.

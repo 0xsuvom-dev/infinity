@@ -1,6 +1,7 @@
 import { BODIES } from '../engines/astronomy/bodies';
 import { distance, length } from '../engines/coordinates/vec3';
 import { VOYAGER_2 } from '../engines/missions/voyager2';
+import models from '../engines/rendering/data/models.json';
 import { simulation } from '../engines/universe/simulation';
 import { useUiStore } from '../stores/uiStore';
 import { formatDistance, formatLightTime } from '../utilities/format';
@@ -63,11 +64,12 @@ export function CraftFacts() {
         </dl>
         <h3>How real is this picture?</h3>
         <p className="note">
-          A model built from NASA’s published dimensions. Boom angles, instrument shapes and colours
-          are approximate. The antenna points at Earth; the roll around that line is arbitrary.
+          This is NASA’s own 3D model. How the foil, paint and metal shine, and what they reflect, is
+          our approximation. The antenna points at Earth; the roll around that line is arbitrary.
         </p>
         <p className="note">
-          <a href={VOYAGER_2.source} target="_blank" rel="noreferrer">Spacecraft data: NASA NSSDCA</a>
+          <a href={VOYAGER_2.source} target="_blank" rel="noreferrer">Spacecraft data: NASA NSSDCA</a>{' '}
+          <a href={models.voyager.source} target="_blank" rel="noreferrer">3D model: NASA</a>
         </p>
       </details>
     </section>

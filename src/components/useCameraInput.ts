@@ -26,8 +26,8 @@ function zoom(logStep: number): true {
 
 function handleKey(event: KeyboardEvent): boolean {
   const ui = useUiStore.getState();
-  // The start screen has only its own buttons.
-  if (ui.screen === 'start') return false;
+  // The start screen has only its own buttons, and flying has its own keys.
+  if (ui.screen !== 'explore') return false;
   switch (event.key) {
     case 'ArrowLeft': return turn(-KEY_ROTATE, 0);
     case 'ArrowRight': return turn(KEY_ROTATE, 0);
@@ -87,7 +87,7 @@ export function useCameraInput(surface: RefObject<HTMLElement | null>): void {
     element.addEventListener('wheel', (e) => {
       e.preventDefault();
       const unit = e.deltaMode === WheelEvent.DOM_DELTA_LINE ? PIXELS_PER_WHEEL_LINE : 1;
-      if (useUiStore.getState().screen === 'start') return;
+      if (useUiStore.getState().screen !== 'explore') return;
       zoom(e.deltaY * unit * WHEEL_ZOOM_PER_PIXEL);
     }, { signal, passive: false });
     window.addEventListener('keydown', (e) => {

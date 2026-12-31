@@ -20,7 +20,22 @@ export const JOURNEY_STOPS = ['start', 'earth', 'moon', 'sun', 'planets', 'satur
 export const LAST_STOP = JOURNEY_STOPS.length - 1;
 
 const FOLLOW_PER_SECOND = 5;
+/**
+ * Stops per second. One swipe can scroll past several stops, and each must still be readable,
+ * so the camera slows down near a stop until its text has been shown long enough.
+ */
+const FASTEST = { reading: 0.25, forward: 0.9, back: 2 };
+const READING_SECONDS = 1.6;
+/** Within this many stops of a text. */
+const NEAR = 0.25;
+/** Scrolling this far towards a stop is enough to go there. */
+const COMMIT = 0.12;
 const SETTLED = 1e-3;
+
+/** Where scrolling should come to rest, so that it never ends between two texts. */
+export function restingStop(position: number, forward: boolean): number {
+  return forward ? Math.ceil(position - COMMIT) : Math.floor(position + COMMIT);
+}
 
 export interface Pose {
   focus: BodyId;
@@ -39,9 +54,33 @@ export interface Journey {
   /** The view that scrolling started from. Undefined while the camera is free. */
   start: Pose | undefined;
   lower: number;
+  /** Seconds spent near the stop `readingStop`. */
+  readingSeconds: number;
+  readingStop: number;
 }
 
-export const createJourney = (): Journey => ({ goal: 0, progress: 0, start: undefined, lower: 0 });
+export const createJourney = (): Journey => ({
+  goal: 0,
+  progress: 0,
+  start: undefined,
+  lower: 0,
+  readingSeconds: 0,
+  readingStop: 0,
+});
+
+/** Top speed now, in stops per second. */
+function fastestForward(journey: Journey, deltaSeconds: number): number {
+  const { progress, goal } = journey;
+  const stop = Math.round(progress);
+  if (stop === 0 || Math.abs(progress - stop) > NEAR) return FASTEST.forward;
+  if (stop !== journey.readingStop) {
+    journey.readingStop = stop;
+    journey.readingSeconds = 0;
+  }
+  journey.readingSeconds += deltaSeconds;
+  const passing = goal > stop + SETTLED;
+  return passing && journey.readingSeconds < READING_SECONDS ? FASTEST.reading : FASTEST.forward;
+}
 
 const yawOf = (v: Vec3): number => Math.atan2(v[1], v[0]);
 
@@ -54,7 +93,8 @@ export function journeyPoses(sim: Simulation, start: Pose): Pose[] {
   return [
     start,
     { ...start, distanceKm: 2.2 * BODIES.earth.radiusKm, lower: 0.45 },
-    { focus: 'earth', yaw: moonOnRight, pitch: 0.3, distanceKm: 1.4e6, lower: 0 },
+    // From above, half of Earth is lit on any date and the Sun is out of view.
+    { focus: 'earth', yaw: moonOnRight, pitch: 1.2, distanceKm: 1.3e6, lower: 0 },
     { focus: 'sun', yaw: earthOnRight, pitch: 0.5, distanceKm: 4.2 * AU_KM, lower: 0 },
     { focus: 'sun', yaw: earthOnRight, pitch: 0.95, distanceKm: 85 * AU_KM, lower: 0 },
     {
@@ -120,7 +160,11 @@ export function stepJourney(sim: Simulation, deltaSeconds: number, instant: bool
     journey.progress =
       Math.abs(gap) < SETTLED
         ? journey.goal
-        : journey.progress + gap * (1 - Math.exp(-FOLLOW_PER_SECOND * deltaSeconds));
+        : journey.progress +
+          Math.min(
+            Math.max(gap * (1 - Math.exp(-FOLLOW_PER_SECOND * deltaSeconds)), -FASTEST.back * deltaSeconds),
+            fastestForward(journey, deltaSeconds) * deltaSeconds,
+          );
   }
   if (journey.progress === 0 && !journey.start) return;
   // The sequence is at true scale, so it waits for a closing map.

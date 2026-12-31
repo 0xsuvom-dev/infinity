@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { distance, dot, normalize, subtract } from '../../src/engines/coordinates/vec3';
-import { JOURNEY_STOPS, LAST_STOP, stepJourney } from '../../src/engines/universe/journey';
+import { JOURNEY_STOPS, LAST_STOP, restingStop, stepJourney } from '../../src/engines/universe/journey';
 import { createSimulation, goToBody, stepSimulation } from '../../src/engines/universe/simulation';
 import { testEphemeris } from './testEphemeris';
 
@@ -40,6 +40,19 @@ describe('scroll sequence', () => {
     }
   });
 
+  it('gives time to read every stop when one swipe goes to the end', () => {
+    const sim = start();
+    sim.journey.goal = LAST_STOP;
+    const frames = JOURNEY_STOPS.map(() => 0);
+    for (let i = 0; i < 1200; i++) {
+      frame(sim);
+      const near = Math.round(sim.journey.progress);
+      if (Math.abs(sim.journey.progress - near) < 0.3) frames[near] = (frames[near] ?? 0) + 1;
+    }
+    for (const count of frames.slice(1)) expect(count / 60).toBeGreaterThan(1.6);
+    expect(sim.camera.focus).toBe('saturn');
+  });
+
   it.each([Date.UTC(2026, 11, 31), Date.UTC(2027, 0, 8), Date.UTC(2027, 5, 20)])(
     'shows the Moon and Earth to the right of the text (%i)',
     (utcMs) => {
@@ -58,11 +71,25 @@ describe('scroll sequence', () => {
     },
   );
 
+  it.each([
+    [1.83, true, 2],
+    [1.3, true, 2],
+    [1.05, true, 1],
+    [2.7, false, 2],
+    [2.95, false, 3],
+    [3, true, 3],
+    [3, false, 3],
+    [0, true, 0],
+    [LAST_STOP, true, LAST_STOP],
+  ])('comes to rest at a stop (%f, forward %s)', (position, forward, stop) => {
+    expect(restingStop(position, forward) + 0).toBe(stop);
+  });
+
   it('arrives at Saturn, and returns to the first view', () => {
     const sim = start();
     const first = { ...sim.camera };
     sim.journey.goal = LAST_STOP;
-    for (let i = 0; i < 600; i++) frame(sim);
+    for (let i = 0; i < 1200; i++) frame(sim);
     expect(sim.camera.focus).toBe('saturn');
     expect(distance(sim.cameraPosition, sim.states.saturn.position)).toBeCloseTo(sim.camera.distanceKm, 0);
     sim.journey.goal = 0;
