@@ -1,0 +1,156 @@
+:root {
+  color-scheme: dark;
+  --ink: #050607;
+  --text: #eef2f4;
+  --text-muted: #9aa5ab;
+  --line: #2a3237;
+  --cyan: #7fd6e8;
+  --amber: #f2b65a;
+  --edge: clamp(1rem, 2.2vw, 2rem);
+  font-family: 'Avenir Next', 'Segoe UI', system-ui, sans-serif;
+  font-size: 100%;
+  line-height: 1.45;
+  color: var(--text);
+  background: var(--ink);
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+
+body, h1, h2, p, dl, dd { margin: 0; }
+
+body, main { height: 100dvh; overflow: hidden; }
+
+main { position: relative; }
+
+.viewport {
+  position: absolute;
+  inset: 0;
+  cursor: grab;
+  touch-action: none;
+}
+.viewport:active { cursor: grabbing; }
+
+button {
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+button:disabled { color: var(--text-muted); opacity: 0.5; cursor: default; }
+:focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
+
+/* Labels: a ring around the body with its name beside it. */
+.labels { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.label {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 0;
+  height: 0;
+  padding: 0;
+  visibility: hidden;
+}
+.label::before {
+  content: '';
+  position: absolute;
+  inset: calc(-1 * var(--body-radius, 6px) - 5px);
+  border: 1px solid var(--cyan);
+  border-radius: 50%;
+  opacity: 0.55;
+  pointer-events: auto;
+}
+.label-name {
+  position: absolute;
+  left: calc(var(--body-radius, 6px) + 8px);
+  top: 0;
+  translate: 0 -50%;
+  padding: 0.35rem;
+  font-size: 0.875rem;
+  text-shadow: 0 0 4px var(--ink), 0 0 2px var(--ink);
+  pointer-events: auto;
+}
+.label:hover::before { opacity: 1; }
+
+/* HUD: text sits directly on space, so the scene stays dominant. */
+.hud {
+  position: absolute;
+  inset: 0;
+  padding: var(--edge);
+  display: grid;
+  grid-template: 'header panel' auto '. .' 1fr 'time footer' auto / 1fr auto;
+  gap: 1rem;
+  pointer-events: none;
+}
+.hud button { pointer-events: auto; }
+.hud header { grid-area: header; }
+
+h1 {
+  font-size: 1.125rem;
+  font-weight: 600;
+  letter-spacing: 0.32em;
+}
+
+.destinations { display: grid; justify-items: start; margin: 1.25rem 0 0 -0.6rem; }
+.destinations button {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.35rem 0.6rem;
+  color: var(--text-muted);
+  border-left: 2px solid transparent;
+}
+.destinations button:hover { color: var(--text); }
+.destinations button[aria-current] { color: var(--text); border-left-color: var(--cyan); }
+kbd { font: inherit; font-size: 0.8125rem; color: var(--text-muted); }
+
+.body-panel { grid-area: panel; justify-self: end; width: 17rem; }
+.body-panel h2 { font-size: 1.75rem; font-weight: 500; line-height: 1.15; }
+.body-panel p { color: var(--text-muted); }
+.body-panel dl { margin-top: 0.9rem; font-size: 0.9375rem; }
+.body-panel dl > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.4rem 0;
+  border-top: 1px solid var(--line);
+}
+dt { color: var(--text-muted); }
+dd, .utc, .performance { font-variant-numeric: tabular-nums; }
+
+.time { grid-area: time; align-self: end; }
+.utc { font-size: 1.25rem; }
+.time-buttons { display: flex; gap: 0.4rem; margin: 0.5rem 0; }
+.time-buttons button {
+  min-width: 2.25rem;
+  padding: 0.35rem 0.75rem;
+  background: rgb(5 6 7 / 0.7);
+  border: 1px solid var(--line);
+  border-radius: 4px;
+}
+.time-buttons button:hover:enabled { border-color: var(--cyan); }
+.time-buttons .pause { min-width: 5.5rem; }
+.rate { color: var(--amber); font-size: 0.9375rem; }
+
+footer {
+  grid-area: footer;
+  align-self: end;
+  justify-self: end;
+  max-width: 30rem;
+  text-wrap: balance;
+  text-align: right;
+  font-size: 0.8125rem;
+  color: var(--text-muted);
+}
+.performance { color: var(--text); white-space: pre-wrap; margin-bottom: 0.4rem; }
+
+.notice {
+  position: absolute;
+  inset: 50% auto auto 50%;
+  translate: -50% -50%;
+  width: min(28rem, calc(100vw - 2rem));
+  padding: 1rem 1.25rem;
+  background: var(--ink);
+  border: 1px solid var(--amber);
+  border-radius: 4px;
+}
