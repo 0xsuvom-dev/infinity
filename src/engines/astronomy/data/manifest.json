@@ -1,0 +1,100 @@
+{
+  "version": "de440s-1950-2050-v1",
+  "file": "data/ephemeris/de440s-1950-2050-v1.bin",
+  "bytes": 1144932,
+  "sha256": "77c9e3e40803da01534e4d5f4df5d7dbbce66a5f67283af9feb58265c8a55b5e",
+  "provenance": {
+    "organization": "NASA/JPL, distributed by NAIF",
+    "dataset": "de440s.bsp",
+    "url": "https://naif.jpl.nasa.gov/pub/naif/generic_kernels/spk/planets/de440s.bsp",
+    "sourceSha256": "c1c7feeab882263fc493a9d5a5b2ddd71b54826cdf65d8d17a76126b260a49f2",
+    "built": "2026-12-31",
+    "frame": "Ecliptic and equinox of J2000; Solar System barycentre, except moonFromEarth, which is geocentric",
+    "timeScale": "TDB",
+    "units": "km",
+    "processing": "Refitted Chebyshev series, quantized to int32"
+  },
+  "startJd": 2433264.5,
+  "series": {
+    "sun": {
+      "offset": 0,
+      "segmentDays": 128,
+      "segments": 286,
+      "coefficients": 11,
+      "kmPerUnit": 0.0006450826455457437,
+      "maxErrorKm": 0.23
+    },
+    "mercury": {
+      "offset": 9438,
+      "segmentDays": 16,
+      "segments": 2286,
+      "coefficients": 12,
+      "kmPerUnit": 0.031264305447265855,
+      "maxErrorKm": 0.196
+    },
+    "venus": {
+      "offset": 91734,
+      "segmentDays": 32,
+      "segments": 1143,
+      "coefficients": 8,
+      "kmPerUnit": 0.04831236901501175,
+      "maxErrorKm": 0.2
+    },
+    "earthMoonBarycenter": {
+      "offset": 119166,
+      "segmentDays": 32,
+      "segments": 1143,
+      "coefficients": 7,
+      "kmPerUnit": 0.07001795394081996,
+      "maxErrorKm": 0.286
+    },
+    "moonFromEarth": {
+      "offset": 143169,
+      "segmentDays": 8,
+      "segments": 4571,
+      "coefficients": 9,
+      "kmPerUnit": 0.00015652935525206673,
+      "maxErrorKm": 0.29
+    },
+    "mars": {
+      "offset": 266586,
+      "segmentDays": 64,
+      "segments": 572,
+      "coefficients": 8,
+      "kmPerUnit": 0.11371521012396255,
+      "maxErrorKm": 0.423
+    },
+    "jupiter": {
+      "offset": 280314,
+      "segmentDays": 256,
+      "segments": 143,
+      "coefficients": 7,
+      "kmPerUnit": 0.3760513822746527,
+      "maxErrorKm": 1.02
+    },
+    "saturn": {
+      "offset": 283317,
+      "segmentDays": 512,
+      "segments": 72,
+      "coefficients": 7,
+      "kmPerUnit": 0.6972165668837215,
+      "maxErrorKm": 1.66
+    },
+    "uranus": {
+      "offset": 284829,
+      "segmentDays": 1024,
+      "segments": 36,
+      "coefficients": 7,
+      "kmPerUnit": 1.393576020209818,
+      "maxErrorKm": 3.35
+    },
+    "neptune": {
+      "offset": 285585,
+      "segmentDays": 1024,
+      "segments": 36,
+      "coefficients": 6,
+      "kmPerUnit": 2.1046260866798616,
+      "maxErrorKm": 4.86
+    }
+  }
+}

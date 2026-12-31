@@ -1,5 +1,18 @@
 # Performance
 
+## Phase 1, 2026-12-31
+
+Same hardware, browser and resolution as the baseline below.
+
+| Measure | Earth view | Map |
+| --- | --- | --- |
+| Frame rate (capped at 60 Hz) | 60 fps | 60 fps |
+| Frame time, median and 95th percentile | 16.6 and 17.3 ms | 16.7 and 17.2 ms |
+| Draw calls | 5 | 12 |
+| Triangles | 48,384 | 161,280 |
+
+JavaScript is 1,187 kB (328 kB gzipped). The ephemeris is 1,145 kB (898 kB gzipped). Calculating one year of events takes about 9 ms, on the main thread, when the calendar opens.
+
 ## Baseline: Phase 0, 2026-12-31
 
 | Measure | Value |

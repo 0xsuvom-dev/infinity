@@ -1,43 +1,100 @@
+import { createHash } from 'node:crypto';
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { bodyPositions, moonGeocentric } from '../../src/engines/astronomy/ephemeris';
-import { solveKepler } from '../../src/engines/astronomy/kepler';
-import { distance, length, type Vec3 } from '../../src/engines/coordinates/vec3';
-import fixture from '../fixtures/horizons-earth-moon.json';
+import { BODIES, BODY_IDS, type BodyId } from '../../src/engines/astronomy/bodies';
+import { manifest } from '../../src/engines/astronomy/ephemeris';
+import { writeOsculatingOrbit } from '../../src/engines/astronomy/orbits';
+import { northPole } from '../../src/engines/astronomy/orientation';
+import { distance, dot, length, type Vec3 } from '../../src/engines/coordinates/vec3';
+import { J2000_JD } from '../../src/engines/time/time';
+import fixture from '../fixtures/horizons.json';
+import { testEphemeris as eph } from './testEphemeris';
 
-const angleDeg = (a: Vec3, b: Vec3): number => {
-  const cross = Math.hypot(
-    a[1] * b[2] - a[2] * b[1],
-    a[2] * b[0] - a[0] * b[2],
-    a[0] * b[1] - a[1] * b[0],
-  );
-  return (Math.atan2(cross, a[0] * b[0] + a[1] * b[1] + a[2] * b[2]) * 180) / Math.PI;
-};
+const asVec3 = (v: number[]): Vec3 => v as unknown as Vec3;
 
-describe('solveKepler', () => {
-  it.each([0, 0.0167, 0.5, 0.9, 0.99])('satisfies M = E - e sin E for e = %f', (e) => {
-    for (let m = -3.1; m <= 3.1; m += 0.1) {
-      const anomaly = solveKepler(m, e);
-      expect(anomaly - e * Math.sin(anomaly)).toBeCloseTo(m, 11);
+describe('ephemeris', () => {
+  it('ships the file described by the manifest', () => {
+    const hash = createHash('sha256').update(readFileSync(`public/${manifest.file}`)).digest('hex');
+    expect(hash).toBe(manifest.sha256);
+  });
+
+  it.each(Object.entries(fixture.heliocentric))('%s matches JPL Horizons', (name, samples) => {
+    const id = name as BodyId;
+    for (const { jdTdb, positionKm, velocityKmS } of samples) {
+      const { position, velocity } = eph.state(id, jdTdb);
+      expect(distance(position, asVec3(positionKm))).toBeLessThan(6);
+      expect(distance(velocity, asVec3(velocityKmS))).toBeLessThan(1e-4);
     }
   });
 
-  it('rejects open orbits', () => {
-    expect(() => solveKepler(1, 1)).toThrow(RangeError);
+  it('Moon relative to Earth matches JPL Horizons within 1 km', () => {
+    for (const { jdTdb, positionKm } of fixture.moonGeocentric) {
+      expect(distance(eph.moonFromEarth(jdTdb).position, asVec3(positionKm))).toBeLessThan(1);
+    }
+  });
+
+  it('is continuous where segments meet', () => {
+    for (const id of BODY_IDS) {
+      const boundary = manifest.startJd + 1024 * 20;
+      const jump = distance(eph.position(id, boundary - 1e-9), eph.position(id, boundary + 1e-9));
+      expect(jump).toBeLessThan(15);
+    }
+  });
+
+  it('evaluates all bodies consistently', () => {
+    const all = eph.allStates(2_460_000.5);
+    for (const id of BODY_IDS) {
+      expect(distance(all[id].position, eph.position(id, 2_460_000.5))).toBeLessThan(1e-3);
+    }
+  });
+
+  it('rejects dates outside its coverage', () => {
+    expect(() => eph.position('earth', 2_400_000.5)).toThrow(RangeError);
+    expect(() => eph.position('earth', Number.NaN)).toThrow(RangeError);
   });
 });
 
-describe('approximate ephemeris against JPL Horizons DE441', () => {
-  // Limits sit just above the published accuracy of each model; see docs/DATA_SOURCES.md.
-  it.each(fixture.samples)('JD $jdTdb', ({ jdTdb, earthHeliocentric, moonGeocentric: moonRef }) => {
-    const { earth, moon } = bodyPositions(jdTdb);
-    const earthRef = earthHeliocentric as unknown as Vec3;
-    expect(angleDeg(earth, earthRef) * 3600).toBeLessThan(20);
-    expect(Math.abs(length(earth) - length(earthRef))).toBeLessThan(8000);
+describe('osculating orbits', () => {
+  it('starts at the body and keeps the vis-viva semi-major axis', () => {
+    for (const id of BODY_IDS) {
+      if (id === 'sun' || id === 'moon') continue;
+      const state = eph.state(id, J2000_JD);
+      const points = new Float64Array(360 * 3);
+      expect(writeOsculatingOrbit(points, state, BODIES.sun.gmKm3S2 + BODIES[id].gmKm3S2)).toBe(true);
+      const at = (i: number): Vec3 => asVec3([...points.subarray(i * 3, i * 3 + 3)]);
+      expect(distance(at(0), state.position) / length(state.position)).toBeLessThan(1e-9);
+      // The mean of opposite radii about the focus is the semi-major axis.
+      const a = (length(at(0)) + length(at(180))) / 2;
+      const periodDays =
+        (2 * Math.PI * Math.sqrt(a ** 3 / BODIES.sun.gmKm3S2)) / 86_400;
+      expect(periodDays / (BODIES[id].orbitalPeriodDays ?? 0)).toBeCloseTo(1, 1);
+    }
+  });
 
-    const reference = moonRef as unknown as Vec3;
-    const model = moonGeocentric(jdTdb);
-    expect(angleDeg(model, reference)).toBeLessThan(0.3);
-    expect(Math.abs(length(model) - length(reference))).toBeLessThan(1200);
-    expect(distance(moon, earth)).toBeCloseTo(length(model), 3);
+  it('declines open trajectories', () => {
+    const escaping = { position: [7000, 0, 0] as Vec3, velocity: [0, 20, 0] as Vec3 };
+    expect(writeOsculatingOrbit(new Float64Array(9), escaping, 398_600)).toBe(false);
+  });
+});
+
+describe('physical data', () => {
+  it('gives the expected axial tilts', () => {
+    const tilt = (id: BodyId): number => {
+      const { position: p, velocity: v } = eph.state(id, J2000_JD);
+      const h: Vec3 = [p[1] * v[2] - p[2] * v[1], p[2] * v[0] - p[0] * v[2], p[0] * v[1] - p[1] * v[0]];
+      return (Math.acos(dot(northPole(id, J2000_JD), h) / length(h)) * 180) / Math.PI;
+    };
+    expect(tilt('earth')).toBeCloseTo(23.44, 1);
+    expect(tilt('mars')).toBeCloseTo(25.19, 1);
+    expect(tilt('saturn')).toBeCloseTo(26.73, 1);
+    // IAU north for Uranus is the pole north of the ecliptic side, so its spin is retrograde.
+    expect(tilt('uranus')).toBeCloseTo(82.23, 1);
+    expect(BODIES.uranus.rotationPeriodDays).toBeLessThan(0);
+  });
+
+  it('derives mass and radius', () => {
+    expect(BODIES.earth.massKg / 5.9722e24).toBeCloseTo(1, 3);
+    expect(BODIES.earth.radiusKm).toBeCloseTo(6371, 0);
+    expect(BODIES.jupiter.radiusKm).toBeCloseTo(69_911, -1);
   });
 });

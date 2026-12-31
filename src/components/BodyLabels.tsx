@@ -1,5 +1,5 @@
 import { BODIES, BODY_IDS } from '../engines/astronomy/bodies';
-import { labelElements } from '../engines/rendering/labelRegistry';
+import { labelElements } from '../engines/rendering/labels';
 import { useUiStore } from '../stores/uiStore';
 
 export function BodyLabels() {

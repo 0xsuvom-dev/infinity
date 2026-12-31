@@ -1,22 +1,13 @@
-import { BODIES, BODY_IDS, type BodyId } from '../engines/astronomy/bodies';
-import { distance } from '../engines/coordinates/vec3';
 import { simulation } from '../engines/universe/simulation';
-import { TIME_RATES, useUiStore } from '../stores/uiStore';
-import { formatDistance, formatLightTime, formatUtc } from '../utilities/format';
+import { encodeView } from '../engines/universe/viewLink';
+import { currentView, useUiStore, type Panel } from '../stores/uiStore';
+import { Destinations } from './Destinations';
+import { EventsPanel } from './EventsPanel';
+import { InfoPanel } from './InfoPanel';
+import { SavedPanel } from './SavedPanel';
+import { TimeControls } from './TimeControls';
 import { useLiveText } from './useLiveText';
 
-const focusedPosition = () => simulation.positions[simulation.camera.focus];
-const readUtc = () => formatUtc(simulation.utcMs);
-const readAltitude = () =>
-  formatDistance(
-    distance(focusedPosition(), simulation.cameraPosition) -
-      BODIES[simulation.camera.focus].radiusKm,
-  );
-const readSunDistance = () => formatDistance(distance(focusedPosition(), simulation.positions.sun));
-const readSunLightTime = () =>
-  formatLightTime(distance(focusedPosition(), simulation.positions.sun));
-const readEarthDistance = () =>
-  formatDistance(distance(focusedPosition(), simulation.positions.earth));
 const readPerformance = () => {
   const { fps, medianMs, p95Ms } = simulation.frameStats.summarize();
   return [
@@ -28,90 +19,32 @@ const readPerformance = () => {
   ].join('  ·  ');
 };
 
-function LiveValue({ term, read }: { term: string; read: () => string }) {
-  const ref = useLiveText<HTMLElement>(read);
-  return (
-    <div>
-      <dt>{term}</dt>
-      <dd ref={ref} />
-    </div>
-  );
-}
+const PANELS: readonly { id: Panel; label: string }[] = [
+  { id: 'info', label: 'Facts' },
+  { id: 'events', label: 'Events' },
+  { id: 'saved', label: 'Saved' },
+];
 
-function Destinations() {
+function SidePanel() {
   const focus = useUiStore((s) => s.focus);
-  const focusBody = useUiStore((s) => s.focusBody);
+  const panel = useUiStore((s) => s.panel);
+  const setPanel = useUiStore((s) => s.setPanel);
   return (
-    <nav className="destinations" aria-label="Destinations">
-      {BODY_IDS.map((id, i) => (
-        <button
-          key={id}
-          type="button"
-          aria-current={id === focus ? 'location' : undefined}
-          onClick={() => focusBody(id)}
-        >
-          <kbd>{i + 1}</kbd>
-          {BODIES[id].name}
-        </button>
-      ))}
-    </nav>
-  );
-}
-
-function BodyPanel({ id }: { id: BodyId }) {
-  const body = BODIES[id];
-  return (
-    <section className="body-panel" aria-label={`${body.name} information`}>
-      <h2>{body.name}</h2>
-      <p>{body.classification}</p>
-      <dl>
-        <LiveValue term="Camera altitude" read={readAltitude} />
-        {id !== 'sun' && <LiveValue term="Distance from Sun" read={readSunDistance} />}
-        {id !== 'sun' && <LiveValue term="Sunlight travel time" read={readSunLightTime} />}
-        {id === 'moon' && <LiveValue term="Distance from Earth" read={readEarthDistance} />}
-        <div>
-          <dt>Mean radius</dt>
-          <dd>{body.radiusKm.toLocaleString('en-US', { maximumFractionDigits: 1 })} km</dd>
-        </div>
-      </dl>
-    </section>
-  );
-}
-
-function TimeControls() {
-  const { paused, rateIndex, atTimeLimit, togglePause, stepRate, returnToNow } = useUiStore();
-  const utcRef = useLiveText<HTMLParagraphElement>(readUtc);
-  return (
-    <section className="time" aria-label="Simulation time">
-      <p className="utc" ref={utcRef} data-testid="utc" />
-      <div className="time-buttons">
-        <button
-          type="button"
-          onClick={() => stepRate(-1)}
-          disabled={rateIndex === 0}
-          aria-label="Slower"
-        >
-          −
-        </button>
-        <button type="button" className="pause" onClick={togglePause}>
-          {paused ? 'Resume' : 'Pause'}
-        </button>
-        <button
-          type="button"
-          onClick={() => stepRate(1)}
-          disabled={rateIndex === TIME_RATES.length - 1}
-          aria-label="Faster"
-        >
-          +
-        </button>
-        <button type="button" onClick={returnToNow}>Now</button>
+    <aside className="side">
+      <div className="tabs">
+        {PANELS.map(({ id, label }) => (
+          <button key={id} type="button" aria-pressed={panel === id} onClick={() => setPanel(id)}>
+            {label}
+          </button>
+        ))}
       </div>
-      <p className="rate" role="status">
-        {atTimeLimit
-          ? 'Stopped: positions are only supported from 1950 to 2050'
-          : `${TIME_RATES[rateIndex]?.label}${paused ? ', paused' : ''}`}
-      </p>
-    </section>
+      <div className="side-content">
+        {/* Remounting per body refreshes the live values immediately. */}
+        {panel === 'info' && <InfoPanel key={focus} id={focus} />}
+        {panel === 'events' && <EventsPanel />}
+        {panel === 'saved' && <SavedPanel />}
+      </div>
+    </aside>
   );
 }
 
@@ -120,26 +53,57 @@ function PerformanceReadout() {
   return <p className="performance" ref={ref} data-testid="performance" />;
 }
 
-export function Hud() {
-  const focus = useUiStore((s) => s.focus);
+function ViewControls() {
+  const map = useUiStore((s) => s.map);
+  const showOrbits = useUiStore((s) => s.showOrbits);
   const showPerformance = useUiStore((s) => s.showPerformance);
+  const message = useUiStore((s) => s.message);
+  const toggleMap = useUiStore((s) => s.toggleMap);
+  const toggleOrbits = useUiStore((s) => s.toggleOrbits);
+  const setMessage = useUiStore((s) => s.setMessage);
+
+  const copyLink = async () => {
+    const url = new URL(window.location.href);
+    url.hash = encodeView(currentView());
+    try {
+      await navigator.clipboard.writeText(url.href);
+      setMessage('Link to this view copied');
+    } catch {
+      // Clipboard access can be refused; the address bar is a fallback.
+      window.history.replaceState(null, '', url);
+      setMessage('Copy the link from the address bar');
+    }
+  };
+
+  return (
+    <footer>
+      {showPerformance && <PerformanceReadout />}
+      <p className="message" role="status">{message}</p>
+      <div className="buttons">
+        <button type="button" aria-pressed={map} onClick={toggleMap}>Map</button>
+        <button type="button" aria-pressed={showOrbits} onClick={toggleOrbits}>Orbits</button>
+        <button type="button" onClick={() => void copyLink()}>Copy link</button>
+      </div>
+      <p className={map ? 'scale-warning' : undefined}>
+        {map
+          ? 'Not to scale: distances compressed, bodies enlarged.'
+          : 'True scale.'}{' '}
+        Surfaces are placeholders. Stars are decorative.
+      </p>
+    </footer>
+  );
+}
+
+export function Hud() {
   return (
     <div className="hud">
       <header>
         <h1>INFINITY</h1>
         <Destinations />
       </header>
-      {/* Remounting per body refreshes the live values immediately. */}
-      <BodyPanel key={focus} id={focus} />
+      <SidePanel />
       <TimeControls />
-      <footer>
-        {showPerformance && <PerformanceReadout />}
-        <p>
-          True scale. Approximate positions. Placeholder surfaces. Stars are decorative, not
-          catalogued.
-        </p>
-        <p>Drag to orbit, scroll to zoom</p>
-      </footer>
+      <ViewControls />
     </div>
   );
 }

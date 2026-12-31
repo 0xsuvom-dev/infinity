@@ -5,7 +5,7 @@ Browser-based universe exploration game. [docs/PRD.md](docs/PRD.md) is the prima
 ## Start of session
 
 1. Read [docs/PROGRESS.md](docs/PROGRESS.md) for the active phase and next step.
-2. Read [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), then the PRD sections for the feature at hand.
+2. Read [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), then the PRD sections and [backlog](docs/FEATURE_BACKLOG.md) entry for the feature at hand.
 3. State a short plan, then implement the next milestone only.
 
 ## Commands
@@ -19,6 +19,8 @@ Browser-based universe exploration game. [docs/PRD.md](docs/PRD.md) is the prima
 ## Rules
 
 - Authoritative positions are double-precision `Vec3` in km, heliocentric ecliptic J2000. Convert only through `toRenderSpace`. Never store or save render coordinates.
+- `simulation.states` is physical; `simulation.display` is for drawing only. Never calculate or show a value from `display`.
+- Files in `src/engines/astronomy/data`, `leapSeconds.json` and `public/data` are generated. Change the pipeline in `tools/`, not the output.
 - Engines in `src/engines` stay free of React, except `rendering`. Keep maths in pure functions with unit tests.
 - Per-frame state lives in `simulation`, not in React state or the Zustand store.
 - Never pass an unclamped frame delta to a simulation step.

@@ -1,25 +1,31 @@
 # Progress
 
-**Active phase:** 1, Astronomical foundation. Not started.
+**Active phase:** 2, Cinematic presentation. Not started.
+
+## Phase 1: complete (2026-12-31), version 0.1.0
+
+Exit criterion met: the Solar System can be explored with reliable, date-dependent positions. The PRD v0.1 scope is built.
+
+- Data pipeline from NASA/JPL kernels, with manifest, checksum and independent validation
+- Ten bodies with metadata, finder, orbits, true scale and labelled map
+- Leap seconds, date entry, supported range enforced
+- From Part II: event calendar, shareable links, saved views, Earth comparison
+
+Not done from PERF-007: only Chrome is tested.
 
 ## Phase 0: complete (2026-12-31)
 
-Exit criteria met: the application runs, tests pass, the production build succeeds.
+Application, architecture, tests, documentation and performance baseline.
 
-- React, TypeScript, Vite, Three.js and React Three Fiber application
-- Sun, Earth and Moon at true scale, with date-dependent approximate positions checked against JPL Horizons
-- Camera-relative rendering, orbit camera, travel between bodies
-- Time controls from real time to 10 days per second
-- Unit tests, browser tests, performance readout and baseline
+## Next: Phase 2
 
-## Next: Phase 1
-
-1. Offline Python pipeline: JPL vectors for the Sun, eight planets and Moon, packed into a versioned file with a manifest (AST-006).
-2. Interpolation in the browser, validated at epochs not used to build the file (AST-001).
-3. Leap-second table and custom date entry (AST-002).
-4. Remaining seven planets with full metadata, search and selection.
-5. Labelled map-scale mode (AST-003).
+1. HDR exposure and tone mapping, which the Sun, eclipses and atmospheres all depend on.
+2. Planet textures with recorded licences, plus rotation so that features face the right way.
+3. Atmospheres for Earth, Venus and Mars; Saturn's rings.
+4. Graphics quality settings and first tests in Safari and Firefox.
+5. Voyager 2 as the first historical mission.
+6. Landing page and scroll sequence.
 
 ## Documents not yet created
 
-The PRD section 49 files for game design, visual engineering, shaders, animation, motion design and art direction will be written when their work starts. Most belong to Phase 2.
+From PRD section 49: shaders and materials, animation, motion design, art direction. From E25: the nine subject documents ([decision 13](DECISIONS.md)).

@@ -4,13 +4,13 @@
 
 | Suite | Location | Covers |
 | --- | --- | --- |
-| Unit (Vitest) | `tests/unit` | Kepler solver, positions against JPL Horizons, time conversion and limits, render precision, camera, frame statistics, seeded random |
-| Browser (Playwright, Chrome) | `tests/e2e` | Startup, visiting each body, time controls, drag, wheel and keyboard, performance readout. Any console error fails the test |
+| Unit (Vitest) | `tests/unit` | Positions and velocities against Horizons, events against NASA and USNO, time scales, orbits, axial tilts, map scale, camera, view links, saved views, formatting |
+| Browser (Playwright, Chrome) | `tests/e2e` | Every body, finder, time controls, date limits, map, eclipses, saving, link sharing, invalid links, missing or damaged data, performance read-out. Unexpected console errors fail the test |
 
-Browser tests run against the production build and save screenshots in `test-results/` for visual review.
+Reference data is in `tests/fixtures`. The data pipeline never reads it, so the checks are independent of it. Browser tests run against the production build and save screenshots in `test-results/`.
 
-## Latest result: 2026-12-31
+## Latest result: 2026-12-31, version 0.1.0
 
-29 unit tests and 4 browser tests pass. Lint, type check and production build pass. Screenshots of each body and of the Earth-Moon system were reviewed.
+58 unit tests and 12 browser tests pass, with lint, type check and production build. Screenshots of the map, both eclipse types, the calendar, Saturn and the Earth-Moon view were reviewed.
 
-Not covered: Safari, Firefox and Edge; graphics context loss; long sessions; the date-limit message.
+Not covered: Safari, Firefox and Edge; graphics context loss; long sessions; screen readers.

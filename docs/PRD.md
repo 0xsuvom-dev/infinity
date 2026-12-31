@@ -1,6 +1,6 @@
 # INFINITY — PRODUCT REQUIREMENTS DOCUMENT
 
-**Version:** 1.0
+**Version:** 1.1
 **Product Name:** INFINITY
 **Product Category:** Open-World Universe Exploration and Space Simulation Game
 **Platform:** Desktop Web Browser
@@ -2420,3 +2420,872 @@ It should combine the freedom of open-world games, the accuracy of astronomical 
 Every major engineering decision should support that objective.
 
 **Build the universe. Make it explorable. Make it playable.**
+
+---
+
+<!-- Part II, added in version 1.1. Sections are numbered E1 to E27 so they do not clash with Part I. Status and priorities live in FEATURE_BACKLOG.md. -->
+
+# INFINITY — DIFFERENTIATING FEATURES AND ADVANCED GAMEPLAY EXPANSION
+
+## E1. Objective
+
+Expand INFINITY's existing product vision by integrating the following researched features.
+
+The objective is to transform INFINITY from an astronomical exploration simulator into a scientifically grounded, interactive, intelligent and immersive universe simulation game.
+
+Preserve all existing functionality, architectural decisions and completed development work unless a technically necessary improvement is identified.
+
+Do not restart the project.
+
+## E2. Preliminary Instructions
+
+Before making changes:
+
+1. Read the existing AGENTS.md, PRD, Game Design Document, Technical Architecture, Roadmap and Progress documents.
+2. Inspect the current implementation.
+3. Identify completed, partially implemented and planned features.
+4. Identify dependencies between existing systems and these new requirements.
+5. Determine which features can be introduced immediately and which require future development phases.
+6. Update the existing documentation with the expanded product requirements.
+7. Continue the current development phase without introducing unnecessary scope disruption.
+
+---
+
+## E3. Historical Space Mission Mode
+
+Create a dedicated historical exploration mode using available real spacecraft trajectory data.
+
+Support missions such as:
+
+- Apollo lunar missions.
+- Voyager 1 and Voyager 2.
+- Chandrayaan missions.
+- Mars rover expeditions.
+- Cassini.
+- New Horizons.
+- James Webb Space Telescope deployment.
+- Parker Solar Probe.
+- Artemis missions where documented data is available.
+
+### Requirements
+
+- Historically accurate simulation dates.
+- Available mission trajectories.
+- Mission timelines.
+- Spacecraft information.
+- Interactive trajectory visualization.
+- Cinematic mission playback.
+- Multiple camera perspectives.
+- Educational explanations.
+- Historical mission comparisons.
+
+Allow players to switch between historical observation and fictional interactive scenarios.
+
+Never present fictional alternative mission outcomes as historical facts.
+
+Use NASA JPL Horizons, NAIF SPICE, NASA mission archives and other appropriate authoritative sources.
+
+---
+
+## E4. Dynamic Astronomical Event System
+
+Develop an event prediction and observation system.
+
+Support:
+
+- Solar eclipses.
+- Lunar eclipses.
+- Planetary conjunctions.
+- Planetary transits.
+- Meteor showers.
+- Comet appearances.
+- Planetary oppositions.
+- Occultations.
+- Equinoxes and solstices.
+- Other scientifically supported astronomical events.
+
+### Features
+
+- Astronomical event calendar.
+- Countdown to upcoming events.
+- Historical event playback.
+- Observation location recommendations.
+- Event-specific camera presets.
+- Cinematic event visualization.
+- Photography challenges.
+- Event-based educational missions.
+- Shareable observation links.
+
+Calculate events from validated astronomical data wherever possible.
+
+Clearly identify prediction uncertainty and unsupported dates.
+
+---
+
+## E5. AI Mission Assistant
+
+Develop an intelligent onboard assistant with access to the player's actual simulation state.
+
+The assistant should eventually support:
+
+- Natural-language interaction.
+- Contextual flight guidance.
+- Orbital mechanics explanations.
+- Spacecraft diagnostics.
+- Fuel analysis.
+- Landing recommendations.
+- Mission planning.
+- Navigation assistance.
+- Scientific explanations.
+- Engineering recommendations.
+- Emergency assistance.
+
+Example player questions:
+
+- Why am I losing altitude?
+- Do I have sufficient fuel to reach Mars?
+- What is my current orbital velocity?
+- Which engine is malfunctioning?
+- When should I perform my next orbital manoeuvre?
+- Where can I safely land?
+- How can I improve my spacecraft design?
+
+### Architecture
+
+The AI assistant must access deterministic simulation tools through structured interfaces.
+
+Potential tools include:
+
+- Get spacecraft state.
+- Get celestial body information.
+- Calculate orbital parameters.
+- Estimate fuel consumption.
+- Analyze vehicle design.
+- Evaluate proposed trajectories.
+- Retrieve scientific references.
+- Diagnose simulated equipment failures.
+
+Never allow the language model to fabricate telemetry, physical calculations or scientific measurements.
+
+Require appropriate player authorization before the assistant executes consequential spacecraft actions.
+
+Begin with deterministic contextual assistance before introducing external language model dependencies.
+
+---
+
+## E6. Interactive Spacecraft Interiors
+
+Develop explorable spacecraft interiors with functional interaction.
+
+Support:
+
+- First-person movement.
+- Functional cockpit instruments.
+- Engineering terminals.
+- Navigation computers.
+- Cargo compartments.
+- Airlocks.
+- Living quarters.
+- Research laboratories.
+- Equipment storage.
+- Observation windows.
+- Maintenance access points.
+
+### Gameplay Interactions
+
+- Operate switches and controls.
+- Inspect spacecraft systems.
+- Diagnose failures.
+- Replace damaged components.
+- Manage power distribution.
+- Access mission information.
+- Enter and exit spacecraft.
+- Perform extravehicular activities.
+- Dock with stations.
+- Transfer between connected spacecraft.
+
+Ensure that the interior reflects the actual spacecraft configuration wherever technically feasible.
+
+---
+
+## E7. Dynamic Emergency and Equipment Failure System
+
+Introduce contextual emergencies that require meaningful player decisions.
+
+Potential events:
+
+- Engine malfunction.
+- Fuel leakage.
+- Oxygen leakage.
+- Electrical failure.
+- Battery depletion.
+- Communication loss.
+- Navigation system failure.
+- Thermal overload.
+- Solar radiation events.
+- Micrometeoroid damage.
+- Landing gear failure.
+- Equipment degradation.
+- Structural damage.
+
+### Requirements
+
+- Failures should have understandable causes.
+- Provide appropriate warning indicators.
+- Include diagnostic information.
+- Allow multiple recovery solutions where possible.
+- Scale frequency and difficulty by gameplay mode.
+- Avoid unfair random failures.
+- Maintain consistent simulation consequences.
+- Support emergency mission scenarios.
+
+Introduce equipment reliability, maintenance requirements and component wear.
+
+---
+
+## E8. Realistic Communication and Signal Network
+
+Simulate communication limitations across astronomical distances.
+
+Support:
+
+- Light-speed communication delay.
+- Signal strength.
+- Antenna direction.
+- Communication range.
+- Planetary signal obstruction.
+- Solar conjunction interference.
+- Relay satellites.
+- Deep-space communication networks.
+- Autonomous spacecraft operation.
+
+Calculate approximate communication latency using distance divided by the speed of light.
+
+Create a communication interface displaying:
+
+- Connected stations.
+- Signal strength.
+- Estimated one-way latency.
+- Estimated response time.
+- Signal interruptions.
+- Available relay routes.
+
+Allow simplified instant communication in appropriate casual modes.
+
+---
+
+## E9. Advanced Mission Planning System
+
+Develop a sophisticated mission planning interface.
+
+Support:
+
+- Launch-window calculations.
+- Orbital transfer planning.
+- Delta-v estimation.
+- Travel-time estimation.
+- Gravity-assist trajectories.
+- Multi-planet itineraries.
+- Hohmann transfers.
+- Aerobraking.
+- Bi-elliptic transfers where appropriate.
+- Orbital inclination changes.
+- Rendezvous planning.
+- Fuel-efficient trajectories.
+- Trajectory comparison.
+- Mission feasibility analysis.
+
+Research and implement appropriate mathematical methods, including:
+
+- Keplerian orbital elements.
+- Lambert's problem.
+- Patched-conic approximations.
+- Numerical trajectory integration.
+- Optimization algorithms.
+- Porkchop plot visualization.
+
+The planner must clearly indicate assumptions, numerical uncertainty and limitations.
+
+Do not claim that approximate trajectories are suitable for actual aerospace operations.
+
+---
+
+## E10. Cosmic Mysteries and Environmental Storytelling
+
+Create original fictional storylines connected to universe exploration.
+
+Potential experiences:
+
+- Unidentified radio signals.
+- Abandoned research stations.
+- Lost expeditions.
+- Derelict spacecraft.
+- Unexplained astronomical observations.
+- Encrypted research logs.
+- Missing scientific instruments.
+- Forgotten colonies.
+- Unexpected discoveries.
+- Interconnected mysteries across planetary systems.
+
+Develop a knowledge-driven exploration system where new information unlocks additional opportunities.
+
+Avoid repetitive missions that merely instruct the player to travel to another waypoint.
+
+Players should investigate, interpret evidence and develop hypotheses.
+
+Clearly distinguish fictional narrative content from scientific information.
+
+---
+
+## E11. Advanced Life Support
+
+Introduce optional spacecraft and planetary habitation management.
+
+Simulate:
+
+- Oxygen availability.
+- Carbon dioxide management.
+- Atmospheric pressure.
+- Temperature.
+- Radiation exposure.
+- Water storage.
+- Water recycling.
+- Food availability.
+- Energy consumption.
+- Waste processing.
+- Equipment maintenance.
+
+Support different complexity settings:
+
+- Disabled.
+- Simplified.
+- Advanced simulation.
+
+Connect life support to spacecraft design, mission duration and colony development.
+
+---
+
+## E12. Advanced Astronomical Phenomena
+
+Expand the scientific simulation to support:
+
+- Lagrange points.
+- Tidal locking.
+- Roche limits.
+- Binary star systems.
+- Gravitational perturbations.
+- N-body gravity where justified.
+- Planetary magnetic fields.
+- Radiation belts.
+- Habitable zones.
+- Stellar evolution.
+- Light-travel delay.
+- Exoplanet transit detection.
+- Spectroscopy.
+- Gravitational lensing.
+- Relativistic time dilation in appropriate advanced scenarios.
+
+Research each phenomenon before implementation.
+
+Use validated physical models where practical and explicitly label simplified or artistic approximations.
+
+---
+
+## E13. Interactive Astronomy Laboratory
+
+Create a separate Science Lab mode for experimentation.
+
+Allow players to:
+
+- Create hypothetical planetary systems.
+- Adjust celestial body mass.
+- Modify orbital velocity.
+- Explore gravitational interactions.
+- Compare celestial body sizes.
+- Visualize gravitational fields.
+- Experiment with binary stars.
+- Investigate orbital stability.
+- Observe hypothetical astronomical collisions.
+- Simulate stellar evolution.
+- Analyze exoplanet detection methods.
+- Visualize atmospheric composition.
+- Experiment with orbital trajectories.
+
+The Science Lab must operate independently from the authoritative main universe.
+
+Experiments must never permanently modify the scientifically grounded universe unless the player explicitly creates a separate fictional scenario.
+
+Provide educational explanations, graphs and simulation controls.
+
+---
+
+## E14. Scientific Instruments and Discovery Mechanics
+
+Expand scientific gameplay beyond basic scanning.
+
+Develop:
+
+- Optical telescopes.
+- Radio telescopes.
+- Spectrometers.
+- Radar systems.
+- Magnetometers.
+- Radiation detectors.
+- Thermal cameras.
+- Geological sensors.
+- Atmospheric sensors.
+- Ground-penetrating radar approximations.
+- Orbital mapping instruments.
+
+Introduce interactive scientific activities:
+
+- Exoplanet detection using transit light curves.
+- Stellar classification.
+- Spectral analysis.
+- Geological sampling.
+- Mineral identification.
+- Atmospheric analysis.
+- Magnetic-field visualization.
+- Scientific photography.
+- Planetary mapping.
+
+Record observations with instrument metadata, location, date, confidence and provenance.
+
+---
+
+## E15. Intelligent Crew and Autonomous Systems
+
+Develop AI-controlled crew members and autonomous exploration equipment.
+
+### AI Crew
+
+- Pilots.
+- Engineers.
+- Scientists.
+- Medical personnel.
+- Navigation specialists.
+- Maintenance personnel.
+
+Allow players to assign tasks and manage responsibilities.
+
+### Autonomous Systems
+
+- Exploration rovers.
+- Scientific drones.
+- Survey satellites.
+- Mining equipment.
+- Automated cargo transportation.
+- Research probes.
+- Autonomous stations.
+
+Implement deterministic task systems, behaviour trees or state machines before introducing unnecessary language-model-based NPC behaviour.
+
+Advanced systems may support high-level natural-language commands mapped to validated tasks.
+
+---
+
+## E16. Programmable Spacecraft and Automation
+
+Develop a safe programmable automation system.
+
+Allow players to create logic for:
+
+- Automated docking.
+- Solar panel alignment.
+- Resource collection.
+- Power management.
+- Scientific observations.
+- Satellite operation.
+- Rover navigation.
+- Cargo transportation.
+- Emergency procedures.
+- Space station maintenance.
+
+Start with a visual node-based logic editor or restricted declarative command system.
+
+Advanced scripting may be introduced through a properly sandboxed execution environment with strict resource limits and no unauthorized filesystem or network access.
+
+Support reusable and shareable automation blueprints.
+
+---
+
+## E17. Megastructure and Infrastructure Construction
+
+Expand long-term construction to support:
+
+- Orbital shipyards.
+- Rotating space habitats.
+- Research stations.
+- Asteroid mining facilities.
+- Large solar power arrays.
+- Interplanetary refueling networks.
+- Communication relay networks.
+- Planetary transportation infrastructure.
+- Scientifically speculative space elevators.
+- Other large-scale fictional megastructures.
+
+Introduce:
+
+- Construction phases.
+- Material requirements.
+- Power requirements.
+- Maintenance.
+- Manufacturing.
+- Crew requirements.
+- Operational costs.
+- Infrastructure dependencies.
+
+Clearly label speculative technologies.
+
+---
+
+## E18. Universe Passport and Personal Exploration History
+
+Create a persistent personal exploration profile.
+
+Track:
+
+- Celestial bodies visited.
+- Planets landed on.
+- Distance travelled.
+- Star systems explored.
+- Missions completed.
+- Scientific observations.
+- Spacecraft constructed.
+- Infrastructure established.
+- Photographs captured.
+- Exploration milestones.
+
+Develop a visual universe passport and interactive exploration history.
+
+Avoid presenting achievements as meaningful scientific discoveries unless the activity actually supports such a claim.
+
+---
+
+## E19. Expedition Recording and Replay
+
+Develop a replay system that records important simulation events.
+
+Record:
+
+- Simulation timestamps.
+- Spacecraft positions.
+- Velocity.
+- Orientation.
+- Manoeuvres.
+- Mission events.
+- Selected telemetry.
+- Camera bookmarks.
+
+Allow players to:
+
+- Replay expeditions.
+- Inspect historical spacecraft states.
+- Change viewing angles.
+- Create cinematic footage.
+- Export appropriate telemetry.
+- Compare mission attempts.
+- Save highlights.
+
+Use compact event logs and periodic snapshots instead of recording every rendered frame as simulation data.
+
+---
+
+## E20. Shareable Universe Coordinates
+
+Allow users to generate shareable links containing sufficient information to reproduce an exploration view.
+
+Include:
+
+- Celestial body or reference-frame identifier.
+- Location.
+- Camera orientation.
+- Simulation date.
+- Relevant view settings.
+- Dataset version.
+
+Potential applications:
+
+- Share spectacular planetary views.
+- Share eclipse observation positions.
+- Share exploration destinations.
+- Share historical mission scenarios.
+- Share photography locations.
+
+Validate all imported link parameters.
+
+---
+
+## E21. Community Creation Systems
+
+Develop community-focused features in later phases.
+
+Support:
+
+- Spacecraft blueprint sharing.
+- Mission creation.
+- Custom exploration scenarios.
+- Photography galleries.
+- Engineering competitions.
+- Community challenges.
+- Expedition sharing.
+- User-generated fictional planetary systems.
+- Modding support.
+- Community discovery maps.
+
+Introduce content moderation, validation, file restrictions and security controls before enabling unrestricted user-generated content.
+
+---
+
+## E22. Additional Cinematic and Scientific Visual Effects
+
+Expand the existing visual engineering requirements to include:
+
+- Dynamic planetary auroras.
+- Planetshine.
+- Reflected stellar illumination.
+- Multiple stellar light sources.
+- Accurate eclipse shadows.
+- Volumetric planetary shadows.
+- Atmospheric re-entry plasma.
+- Thermal radiation visualization.
+- Atmospheric heat distortion.
+- Dynamic exposure adaptation.
+- Gravitational lensing approximations.
+- Relativistic visual effects where scientifically appropriate.
+- Detailed planetary ring environments.
+- Planet-specific atmosphere and lighting.
+- Advanced cloud layers.
+- Scalable volumetric nebula rendering.
+- Filmic tone mapping and colour grading.
+
+Integrate these techniques with the existing PBR materials, displacement mapping, normal mapping, ambient occlusion, roughness mapping, soft shadows, atmospheric scattering, blackbody radiation and other rendering requirements.
+
+### Animation Enhancements
+
+- Cinematic historical mission playback.
+- Smooth spacecraft docking sequences.
+- Spacewalk animations.
+- Animated cockpit instrumentation.
+- Mechanical equipment animations.
+- Dynamic emergency animations.
+- Scientific scanning effects.
+- Smooth orbital manoeuvre visualization.
+- Interactive constellation and cosmic-scale transitions.
+
+Preserve stable frame times and provide graphics quality fallbacks.
+
+---
+
+## E23. Consolidated Product Experiences
+
+Organize the expanded game into three interconnected experiences.
+
+### INFINITY Explore
+
+Focus:
+
+- Universe exploration.
+- Historical missions.
+- Astronomical events.
+- Photography.
+- Discovery.
+- Scientific learning.
+
+### INFINITY Engineer
+
+Focus:
+
+- Spacecraft construction.
+- Orbital experimentation.
+- Science Lab.
+- Automation.
+- Vehicle testing.
+- Infrastructure engineering.
+
+### INFINITY Career
+
+Focus:
+
+- Missions.
+- Scientific expeditions.
+- Crew management.
+- Emergencies.
+- Economy.
+- Resource management.
+- Colonization.
+- Narrative mysteries.
+
+These experiences should share the same underlying universe architecture wherever practical.
+
+Avoid creating three disconnected applications.
+
+---
+
+## E24. Feature Prioritization
+
+Integrate the features according to technical dependencies.
+
+### Early Additions
+
+- Planet comparison tools.
+- Astronomical event calendar.
+- Celestial bookmarks.
+- Shareable universe coordinates.
+- Historical mission visualization.
+- Exploration history.
+- Improved scientific information.
+
+### After Astronomical and Physics Foundations
+
+- Advanced mission planner.
+- Gravity assists.
+- AI Mission Assistant.
+- Science Lab.
+- Scientific instruments.
+- Communication delay simulation.
+- Expedition replay.
+
+### After Spacecraft Gameplay
+
+- Dynamic emergencies.
+- Equipment maintenance.
+- Interactive interiors.
+- Life support.
+- Crew systems.
+- Autonomous rovers.
+- Environmental storytelling.
+
+### After Engineering and Career Systems
+
+- Programmable automation.
+- Community blueprints.
+- Advanced infrastructure.
+- Mission creator.
+- Community challenges.
+- Megastructures.
+
+### Long-Term Expansion
+
+- Advanced astronomical models.
+- Interstellar scientific exploration.
+- Persistent community discovery systems.
+- Multiplayer cooperative construction.
+- Modding SDK.
+
+Treat these priorities as initial recommendations. Refine them based on implementation dependencies and actual performance findings.
+
+---
+
+## E25. Documentation Requirements
+
+Update:
+
+- docs/PRD.md
+- docs/GAME_DESIGN.md
+- docs/ARCHITECTURE.md
+- docs/ROADMAP.md
+- docs/PROGRESS.md
+- docs/DECISIONS.md
+- docs/TESTING.md
+- docs/DATA_SOURCES.md
+- docs/VISUAL_ENGINEERING.md
+- docs/ANIMATION_SYSTEM.md
+- docs/PERFORMANCE.md
+
+Create additional documents where appropriate:
+
+- docs/FEATURE_BACKLOG.md
+- docs/AI_ARCHITECTURE.md
+- docs/SCIENCE_LAB.md
+- docs/HISTORICAL_MISSIONS.md
+- docs/MISSION_PLANNING.md
+- docs/COMMUNICATION_SYSTEM.md
+- docs/SPACECRAFT_SYSTEMS.md
+- docs/AUTOMATION_SYSTEM.md
+- docs/NARRATIVE_DESIGN.md
+- docs/REPLAY_SYSTEM.md
+
+For every feature, record:
+
+- Requirement ID.
+- Purpose.
+- User experience.
+- Technical implementation.
+- Dependencies.
+- Priority.
+- Target development phase.
+- Acceptance criteria.
+- Scientific constraints.
+- Performance considerations.
+- Risks.
+- Current status.
+
+---
+
+## E26. Research and Reference Sources
+
+Use appropriate official scientific and technical sources, including:
+
+- NASA Eyes: https://eyes.nasa.gov/
+- NASA JPL Horizons: https://ssd.jpl.nasa.gov/horizons/
+- NASA Solar System Treks: https://treks.jpl.nasa.gov/
+- NASA NAIF SPICE: https://naif.jpl.nasa.gov/
+- NASA Planetary Data System: https://pds.nasa.gov/
+- NASA Exoplanet Archive: https://exoplanetarchive.ipac.caltech.edu/
+- NOAA Space Weather Prediction Center: https://www.swpc.noaa.gov/
+- ESA Gaia: https://www.cosmos.esa.int/web/gaia
+
+Study broad gameplay concepts from:
+
+- SpaceEngine.
+- Kerbal Space Program.
+- Elite Dangerous.
+- Outer Wilds.
+- Space Engineers.
+- Cosmoteer.
+- Objects in Space.
+- No Man's Sky.
+- Universe Sandbox.
+
+Use these references for research and inspiration. Develop original gameplay implementations and original visual identities.
+
+---
+
+## E27. Immediate Execution Instructions
+
+1. Audit the current INFINITY project.
+2. Compare these requirements against the existing PRD.
+3. Identify overlapping requirements and consolidate them.
+4. Integrate all new requirements into the appropriate existing documents.
+5. Reorganize the roadmap according to actual implementation dependencies.
+6. Create a prioritized feature backlog.
+7. Identify architectural changes required to support future expansion.
+8. Preserve currently functioning systems.
+9. Continue development of the active phase.
+10. Implement low-risk additions when their prerequisites are satisfied.
+11. Test all changes.
+12. Update progress and known limitations.
+
+Do not interrupt working development merely to implement an unrelated advanced feature.
+
+Do not generate non-functional buttons, fake simulations, placeholder dashboards or incomplete systems simply to claim that features have been added.
+
+Do not reduce the overall vision because its implementation is complex. Instead, divide complex systems into independently verifiable development milestones.
+
+Continuously research additional opportunities to improve:
+
+- Scientific realism.
+- Gameplay depth.
+- Player freedom.
+- Immersion.
+- Visual quality.
+- Animation smoothness.
+- Engineering complexity.
+- Accessibility.
+- Performance.
+- Long-term replayability.
+
+The objective is to build INFINITY into a complete, original and differentiated universe simulation experience.
+
+**Update the project specifications and continue development.**

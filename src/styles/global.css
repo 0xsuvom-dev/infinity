@@ -78,72 +78,122 @@ button:disabled { color: var(--text-muted); opacity: 0.5; cursor: default; }
   inset: 0;
   padding: var(--edge);
   display: grid;
-  grid-template: 'header panel' auto '. .' 1fr 'time footer' auto / 1fr auto;
+  grid-template: 'header side' minmax(0, 1fr) 'time footer' auto / 1fr auto;
   gap: 1rem;
   pointer-events: none;
 }
-.hud button { pointer-events: auto; }
-.hud header { grid-area: header; }
+.hud :is(button, input, label, .side-content) { pointer-events: auto; }
+.hud header { grid-area: header; justify-self: start; }
 
-h1 {
-  font-size: 1.125rem;
-  font-weight: 600;
-  letter-spacing: 0.32em;
-}
+h1 { font-size: 1.125rem; font-weight: 600; letter-spacing: 0.32em; }
+h2 { font-size: 1.75rem; font-weight: 500; line-height: 1.15; }
 
-.destinations { display: grid; justify-items: start; margin: 1.25rem 0 0 -0.6rem; }
-.destinations button {
-  display: flex;
-  align-items: center;
-  gap: 0.6rem;
+input:not([type='checkbox']) {
+  font: inherit;
+  color: inherit;
   padding: 0.35rem 0.6rem;
+  background: rgb(5 6 7 / 0.7);
+  border: 1px solid var(--line);
+  border-radius: 4px;
+}
+input::placeholder { color: var(--text-muted); opacity: 1; }
+input[type='checkbox'] { accent-color: var(--cyan); }
+
+.destinations { margin-top: 1.25rem; }
+.destinations input { width: 10rem; }
+.destinations ul { list-style: none; margin: 0.6rem 0 0 -0.6rem; padding: 0; }
+.destinations li button {
+  padding: 0.25rem 0.6rem;
   color: var(--text-muted);
   border-left: 2px solid transparent;
 }
-.destinations button:hover { color: var(--text); }
-.destinations button[aria-current] { color: var(--text); border-left-color: var(--cyan); }
-kbd { font: inherit; font-size: 0.8125rem; color: var(--text-muted); }
+.destinations li button:hover { color: var(--text); }
+.destinations li button[aria-current] { color: var(--text); border-left-color: var(--cyan); }
+.destinations p { margin-top: 0.6rem; color: var(--text-muted); }
 
-.body-panel { grid-area: panel; justify-self: end; width: 17rem; }
-.body-panel h2 { font-size: 1.75rem; font-weight: 500; line-height: 1.15; }
-.body-panel p { color: var(--text-muted); }
-.body-panel dl { margin-top: 0.9rem; font-size: 0.9375rem; }
-.body-panel dl > div {
+.side {
+  grid-area: side;
+  justify-self: end;
+  display: flex;
+  flex-direction: column;
+  width: 21.5rem;
+  min-height: 0;
+}
+.tabs { display: flex; gap: 1.25rem; margin: 0 0 0.9rem 0.75rem; }
+.tabs button {
+  padding: 0.2rem 0;
+  color: var(--text-muted);
+  border-bottom: 2px solid transparent;
+}
+.tabs button:hover { color: var(--text); }
+.tabs button[aria-pressed='true'] { color: var(--text); border-bottom-color: var(--cyan); }
+/* A dark backing keeps orbit lines and stars from striking through text. */
+.side-content, .destinations ul { background: rgb(5 6 7 / 0.78); border-radius: 4px; }
+.side-content { min-height: 0; margin-right: -0.75rem; padding: 0 0.75rem; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
+.side-content p { color: var(--text-muted); }
+.side-content dl { margin-top: 0.9rem; font-size: 0.9375rem; }
+.side-content dl > div {
   display: flex;
   justify-content: space-between;
   gap: 1rem;
-  padding: 0.4rem 0;
+  padding: 0.35rem 0;
   border-top: 1px solid var(--line);
 }
 dt { color: var(--text-muted); }
-dd, .utc, .performance { font-variant-numeric: tabular-nums; }
+dd { text-align: right; }
+dd, .utc, .performance, small { font-variant-numeric: tabular-nums; }
 
-.time { grid-area: time; align-self: end; }
+.comparison { margin: 0.75rem 0 0; }
+.comparison svg { display: block; width: 10rem; }
+.comparison figcaption { margin-top: 0.4rem; font-size: 0.875rem; color: var(--text-muted); }
+
+.year { position: sticky; top: 0; padding: 0.25rem 0; background: var(--ink); display: flex; align-items: center; gap: 0.6rem; }
+.year button { min-width: 2.25rem; }
+.year label { margin-left: auto; padding-right: 0.5rem; display: flex; gap: 0.4rem; color: var(--text-muted); }
+
+.rows { list-style: none; margin: 0.9rem 0 0; padding: 0; }
+.rows li { scroll-margin-top: 3rem; display: flex; border-top: 1px solid var(--line); }
+.rows li button { padding: 0.5rem 0.4rem 0.5rem 0; text-align: left; }
+.rows li button:first-child { flex: 1; display: grid; }
+.rows li button:first-child:hover span { color: var(--cyan); }
+.rows small { font-size: 0.8125rem; color: var(--text-muted); }
+.rows .delete { color: var(--text-muted); font-size: 0.875rem; }
+.rows .delete:hover { color: var(--amber); }
+.save-form { display: flex; gap: 0.4rem; margin: 0.75rem 0; }
+.save-form input { flex: 1; min-width: 0; }
+.side-content .note { margin-top: 0.75rem; font-size: 0.8125rem; }
+
+.time { grid-area: time; align-self: end; justify-self: start; }
 .utc { font-size: 1.25rem; }
-.time-buttons { display: flex; gap: 0.4rem; margin: 0.5rem 0; }
-.time-buttons button {
-  min-width: 2.25rem;
+.buttons, .date-form { display: flex; gap: 0.4rem; margin: 0.5rem 0; }
+.date-form { align-items: end; }
+.date-form label { display: grid; gap: 0.25rem; font-size: 0.875rem; color: var(--text-muted); }
+:is(.buttons, .date-form, .save-form, .year, .notice) button {
   padding: 0.35rem 0.75rem;
   background: rgb(5 6 7 / 0.7);
   border: 1px solid var(--line);
   border-radius: 4px;
 }
-.time-buttons button:hover:enabled { border-color: var(--cyan); }
-.time-buttons .pause { min-width: 5.5rem; }
+:is(.buttons, .date-form, .save-form, .year, .notice) button:hover:enabled { border-color: var(--cyan); }
+.buttons button[aria-pressed='true'] { border-color: var(--cyan); }
+.buttons .pause { min-width: 5.5rem; }
 .rate { color: var(--amber); font-size: 0.9375rem; }
 
 footer {
   grid-area: footer;
   align-self: end;
   justify-self: end;
-  max-width: 30rem;
-  text-wrap: balance;
   text-align: right;
   font-size: 0.8125rem;
   color: var(--text-muted);
 }
+footer .buttons { justify-content: flex-end; font-size: 1rem; color: var(--text); }
+.message { color: var(--text); font-size: 0.9375rem; }
+.scale-warning { color: var(--amber); }
 .performance { color: var(--text); white-space: pre-wrap; margin-bottom: 0.4rem; }
 
+.loading { height: 100%; display: grid; place-items: center; color: var(--text-muted); }
+#root { height: 100%; }
 .notice {
   position: absolute;
   inset: 50% auto auto 50%;
@@ -154,3 +204,4 @@ footer {
   border: 1px solid var(--amber);
   border-radius: 4px;
 }
+.notice button { margin-top: 0.75rem; }

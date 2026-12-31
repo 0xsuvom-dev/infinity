@@ -1,84 +1,136 @@
-import { add, scale, ZERO, type Vec3 } from '../coordinates/vec3';
-import { centuriesSinceJ2000 } from '../time/time';
-import { BODIES, type BodyId } from './bodies';
-import { solveKepler } from './kepler';
+import { add, subtract, ZERO, type Vec3 } from '../coordinates/vec3';
+import type { BodyId, BodyRecord } from './bodies';
+import manifestJson from './data/manifest.json';
 
-/*
- * Phase 0 approximate ephemeris.
- * Frame: heliocentric, ecliptic and equinox of J2000. Units: km. Time: TDB.
- * Phase 1 replaces this module with preprocessed JPL data (AST-001, AST-006).
+const SECONDS_PER_DAY = 86_400;
+
+export type SeriesName = keyof typeof manifestJson.series;
+export type Manifest = typeof manifestJson;
+export const manifest: Manifest = manifestJson;
+
+export interface State {
+  /** km, heliocentric ecliptic J2000. */
+  readonly position: Vec3;
+  /** km/s, relative to the Sun. */
+  readonly velocity: Vec3;
+}
+
+/**
+ * Evaluates Chebyshev series refitted from JPL DE440 (tools/astronomy).
+ * Series are barycentric; public results are heliocentric. Time is JD TDB.
  */
+export class Ephemeris {
+  constructor(private readonly units: Int32Array) {
+    if (units.byteLength !== manifest.bytes) {
+      throw new Error(`Ephemeris is ${units.byteLength} bytes; expected ${manifest.bytes}`);
+    }
+  }
 
-const DEG = Math.PI / 180;
-const AU_KM = 149_597_870.7;
-const EARTH_EQUATORIAL_RADIUS_KM = 6378.137;
-/** General precession in ecliptic longitude, degrees per Julian century. */
-const PRECESSION_DEG_PER_CENTURY = 1.396971;
+  private series(name: SeriesName, jdTdb: number): State {
+    const { offset, segmentDays, segments, coefficients: n, kmPerUnit } = manifest.series[name];
+    const elapsed = jdTdb - manifest.startJd;
+    const index = Math.floor(elapsed / segmentDays);
+    if (!(index >= 0 && index < segments)) {
+      throw new RangeError(`JD ${jdTdb} is outside the ephemeris`);
+    }
+    const tau = (2 * (elapsed - index * segmentDays)) / segmentDays - 1;
+    const rate = (kmPerUnit * 2) / (segmentDays * SECONDS_PER_DAY);
+    const position: [number, number, number] = [0, 0, 0];
+    const velocity: [number, number, number] = [0, 0, 0];
+    for (let axis = 0; axis < 3; axis++) {
+      const first = offset + (index * 3 + axis) * n;
+      // Forward recurrences for T_k and its derivative.
+      let t0 = 1;
+      let t1 = tau;
+      let d0 = 0;
+      let d1 = 1;
+      let p = (this.units[first] ?? 0) + (this.units[first + 1] ?? 0) * tau;
+      let v = this.units[first + 1] ?? 0;
+      for (let k = 2; k < n; k++) {
+        const c = this.units[first + k] ?? 0;
+        const t2 = 2 * tau * t1 - t0;
+        const d2 = 2 * t1 + 2 * tau * d1 - d0;
+        p += c * t2;
+        v += c * d2;
+        t0 = t1;
+        t1 = t2;
+        d0 = d1;
+        d1 = d2;
+      }
+      position[axis] = p * kmPerUnit;
+      velocity[axis] = v * rate;
+    }
+    return { position, velocity };
+  }
 
-const sinDeg = (deg: number): number => Math.sin(deg * DEG);
-const cosDeg = (deg: number): number => Math.cos(deg * DEG);
+  moonFromEarth(jdTdb: number): State {
+    return this.series('moonFromEarth', jdTdb);
+  }
 
-/** Earth-Moon barycentre from JPL's approximate Keplerian elements, Table 1 (1800-2050). */
-export function earthMoonBarycenter(jdTdb: number): Vec3 {
-  const t = centuriesSinceJ2000(jdTdb);
-  const a = (1.00000261 + 0.00000562 * t) * AU_KM;
-  const e = 0.01671123 - 0.00004392 * t;
-  const inclination = (-0.00001531 - 0.01294668 * t) * DEG;
-  const meanLongitude = 100.46457166 + 35999.37244981 * t;
-  // The ascending node is 0 for this body, so this is also the argument of perihelion.
-  const perihelion = 102.93768193 + 0.32327364 * t;
+  private barycentric(id: BodyId, jdTdb: number): State {
+    if (id !== 'earth' && id !== 'moon') return this.series(id, jdTdb);
+    const center = this.series('earthMoonBarycenter', jdTdb);
+    const moon = this.moonFromEarth(jdTdb);
+    const share = id === 'earth' ? -MOON_MASS_FRACTION : 1 - MOON_MASS_FRACTION;
+    const offset = (c: Vec3, m: Vec3): Vec3 => [
+      c[0] + m[0] * share,
+      c[1] + m[1] * share,
+      c[2] + m[2] * share,
+    ];
+    return {
+      position: offset(center.position, moon.position),
+      velocity: offset(center.velocity, moon.velocity),
+    };
+  }
 
-  const eccentricAnomaly = solveKepler((meanLongitude - perihelion) * DEG, e);
-  const xOrbit = a * (Math.cos(eccentricAnomaly) - e);
-  const yOrbit = a * Math.sqrt(1 - e * e) * Math.sin(eccentricAnomaly);
+  state(id: BodyId, jdTdb: number): State {
+    if (id === 'sun') return { position: ZERO, velocity: ZERO };
+    const body = this.barycentric(id, jdTdb);
+    const sun = this.series('sun', jdTdb);
+    return {
+      position: subtract(body.position, sun.position),
+      velocity: subtract(body.velocity, sun.velocity),
+    };
+  }
 
-  const cosW = cosDeg(perihelion);
-  const sinW = sinDeg(perihelion);
-  const x = cosW * xOrbit - sinW * yOrbit;
-  const inPlane = sinW * xOrbit + cosW * yOrbit;
-  return [x, inPlane * Math.cos(inclination), inPlane * Math.sin(inclination)];
+  position(id: BodyId, jdTdb: number): Vec3 {
+    return this.state(id, jdTdb).position;
+  }
+
+  allStates(jdTdb: number): BodyRecord<State> {
+    const earth = this.state('earth', jdTdb);
+    const moon = this.moonFromEarth(jdTdb);
+    return {
+      sun: { position: ZERO, velocity: ZERO },
+      mercury: this.state('mercury', jdTdb),
+      venus: this.state('venus', jdTdb),
+      earth,
+      moon: {
+        position: add(earth.position, moon.position),
+        velocity: add(earth.velocity, moon.velocity),
+      },
+      mars: this.state('mars', jdTdb),
+      jupiter: this.state('jupiter', jdTdb),
+      saturn: this.state('saturn', jdTdb),
+      uranus: this.state('uranus', jdTdb),
+      neptune: this.state('neptune', jdTdb),
+    };
+  }
 }
 
-/** Geocentric Moon from the Astronomical Almanac low-precision series (1950-2050). */
-export function moonGeocentric(jdTdb: number): Vec3 {
-  const t = centuriesSinceJ2000(jdTdb);
-  const longitudeOfDate =
-    218.32 +
-    481267.881 * t +
-    6.29 * sinDeg(135.0 + 477198.87 * t) -
-    1.27 * sinDeg(259.3 - 413335.36 * t) +
-    0.66 * sinDeg(235.7 + 890534.22 * t) +
-    0.21 * sinDeg(269.9 + 954397.74 * t) -
-    0.19 * sinDeg(357.5 + 35999.05 * t) -
-    0.11 * sinDeg(186.5 + 966404.03 * t);
-  const latitude =
-    5.13 * sinDeg(93.3 + 483202.02 * t) +
-    0.28 * sinDeg(228.2 + 960400.89 * t) -
-    0.28 * sinDeg(318.3 + 6003.15 * t) -
-    0.17 * sinDeg(217.6 - 407332.21 * t);
-  const parallax =
-    0.9508 +
-    0.0518 * cosDeg(135.0 + 477198.87 * t) +
-    0.0095 * cosDeg(259.3 - 413335.36 * t) +
-    0.0078 * cosDeg(235.7 + 890534.22 * t) +
-    0.0028 * cosDeg(269.9 + 954397.74 * t);
+/** GM(Moon) / (GM(Earth) + GM(Moon)), DE440. */
+const MOON_MASS_FRACTION = 4902.80011845755 / (398_600.43550702266 + 4902.80011845755);
 
-  const longitude = longitudeOfDate - PRECESSION_DEG_PER_CENTURY * t;
-  const r = EARTH_EQUATORIAL_RADIUS_KM / sinDeg(parallax);
-  return [
-    r * cosDeg(latitude) * cosDeg(longitude),
-    r * cosDeg(latitude) * sinDeg(longitude),
-    r * sinDeg(latitude),
-  ];
-}
-
-const MOON_MASS_FRACTION =
-  BODIES.moon.gmKm3S2 / (BODIES.earth.gmKm3S2 + BODIES.moon.gmKm3S2);
-
-export type BodyPositions = Readonly<Record<BodyId, Vec3>>;
-
-export function bodyPositions(jdTdb: number): BodyPositions {
-  const moonFromEarth = moonGeocentric(jdTdb);
-  const earth = add(earthMoonBarycenter(jdTdb), scale(moonFromEarth, -MOON_MASS_FRACTION));
-  return { sun: ZERO, earth, moon: add(earth, moonFromEarth) };
+/** Downloads the ephemeris and verifies its checksum. */
+export async function loadEphemeris(baseUrl: string): Promise<Ephemeris> {
+  const response = await fetch(`${baseUrl}${manifest.file}`);
+  if (!response.ok) throw new Error(`Ephemeris download failed (${response.status})`);
+  const data = await response.arrayBuffer();
+  // crypto.subtle exists only on HTTPS and localhost; the constructor always checks length.
+  if (globalThis.crypto?.subtle) {
+    const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', data));
+    const hex = Array.from(digest, (b) => b.toString(16).padStart(2, '0')).join('');
+    if (hex !== manifest.sha256) throw new Error('Ephemeris checksum does not match');
+  }
+  return new Ephemeris(new Int32Array(data));
 }

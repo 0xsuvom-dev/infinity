@@ -1,16 +1,19 @@
-import type { BodyId } from '../astronomy/bodies';
-import { BODIES } from '../astronomy/bodies';
-import type { BodyPositions } from '../astronomy/ephemeris';
+import type { BodyId, BodyRecord } from '../astronomy/bodies';
 import { add, scale, subtract, ZERO, type Vec3 } from '../coordinates/vec3';
 
-export const MAX_DISTANCE_KM = 1e9;
+export const MAX_DISTANCE_KM = 2e10;
 const MIN_DISTANCE_RADII = 1.3;
-const ARRIVAL_DISTANCE_RADII = 4.5;
+export const ARRIVAL_DISTANCE_RADII = 4.5;
 const MAX_PITCH = Math.PI / 2 - 0.01;
 const DAMPING_PER_SECOND = 7;
 const TRAVEL_SECONDS = 1.6;
 
-/** Orbit camera around a body. Distances are km; angles are radians in the ecliptic frame. */
+type Positions = BodyRecord<Vec3>;
+
+/**
+ * Orbit camera around a body. Distances are km; angles are radians in the ecliptic frame.
+ * Positions and radii passed in are display values, which differ from physical ones on the map.
+ */
 export interface OrbitCamera {
   focus: BodyId;
   yaw: number;
@@ -25,29 +28,28 @@ export interface OrbitCamera {
   travelProgress: number;
 }
 
-const clamp = (v: number, min: number, max: number): number => Math.min(Math.max(v, min), max);
-const smoothstep = (t: number): number => t * t * (3 - 2 * t);
-
-function clampDistance(focus: BodyId, distanceKm: number): number {
-  return clamp(distanceKm, BODIES[focus].radiusKm * MIN_DISTANCE_RADII, MAX_DISTANCE_KM);
+export interface CameraGoal {
+  focus: BodyId;
+  distanceKm: number;
+  yaw?: number;
+  pitch?: number;
 }
 
-export function createOrbitCamera(focus: BodyId, yaw: number, pitch: number): OrbitCamera {
-  const distanceKm = BODIES[focus].radiusKm * ARRIVAL_DISTANCE_RADII;
+const clamp = (v: number, min: number, max: number): number => Math.min(Math.max(v, min), max);
+export const smoothstep = (t: number): number => t * t * (3 - 2 * t);
+
+export function createOrbitCamera(goal: Required<CameraGoal>): OrbitCamera {
   return {
-    focus,
-    yaw,
-    pitch,
-    distanceKm,
-    goalYaw: yaw,
-    goalPitch: pitch,
-    goalDistanceKm: distanceKm,
+    ...goal,
+    goalYaw: goal.yaw,
+    goalPitch: goal.pitch,
+    goalDistanceKm: goal.distanceKm,
     travelFrom: ZERO,
     travelProgress: 1,
   };
 }
 
-export function lookAtPoint(camera: OrbitCamera, positions: BodyPositions): Vec3 {
+function lookAtPoint(camera: OrbitCamera, positions: Positions): Vec3 {
   const remaining = 1 - smoothstep(camera.travelProgress);
   return add(positions[camera.focus], scale(camera.travelFrom, remaining));
 }
@@ -62,7 +64,15 @@ export function viewOffset(camera: OrbitCamera): Vec3 {
   ];
 }
 
-export function cameraPosition(camera: OrbitCamera, positions: BodyPositions): Vec3 {
+/** Angles that place the camera on the side of the focus that `direction` points to. */
+export function anglesTowards(direction: Vec3): { yaw: number; pitch: number } {
+  return {
+    yaw: Math.atan2(direction[1], direction[0]),
+    pitch: Math.atan2(direction[2], Math.hypot(direction[0], direction[1])),
+  };
+}
+
+export function cameraPosition(camera: OrbitCamera, positions: Positions): Vec3 {
   return add(lookAtPoint(camera, positions), scale(viewOffset(camera), camera.distanceKm));
 }
 
@@ -72,21 +82,35 @@ export function rotateBy(camera: OrbitCamera, yaw: number, pitch: number): void 
 }
 
 /** Zooms multiplicatively, so one step feels the same at 10,000 km and at 1 AU. */
-export function zoomBy(camera: OrbitCamera, logStep: number): void {
-  camera.goalDistanceKm = clampDistance(camera.focus, camera.goalDistanceKm * Math.exp(logStep));
+export function zoomBy(camera: OrbitCamera, logStep: number, focusRadiusKm: number): void {
+  camera.goalDistanceKm = clamp(
+    camera.goalDistanceKm * Math.exp(logStep),
+    focusRadiusKm * MIN_DISTANCE_RADII,
+    MAX_DISTANCE_KM,
+  );
 }
 
 export function travelTo(
   camera: OrbitCamera,
-  focus: BodyId,
-  positions: BodyPositions,
+  goal: CameraGoal,
+  positions: Positions,
   instant: boolean,
 ): void {
-  camera.travelFrom = subtract(lookAtPoint(camera, positions), positions[focus]);
+  camera.travelFrom = subtract(lookAtPoint(camera, positions), positions[goal.focus]);
   camera.travelProgress = instant ? 1 : 0;
-  camera.focus = focus;
-  camera.goalDistanceKm = BODIES[focus].radiusKm * ARRIVAL_DISTANCE_RADII;
-  if (instant) camera.distanceKm = camera.goalDistanceKm;
+  camera.focus = goal.focus;
+  camera.goalDistanceKm = goal.distanceKm;
+  if (goal.yaw !== undefined) {
+    // Turn the short way round.
+    const turn = goal.yaw - camera.yaw;
+    camera.goalYaw = camera.yaw + Math.atan2(Math.sin(turn), Math.cos(turn));
+  }
+  if (goal.pitch !== undefined) camera.goalPitch = clamp(goal.pitch, -MAX_PITCH, MAX_PITCH);
+  if (instant) {
+    camera.distanceKm = camera.goalDistanceKm;
+    camera.yaw = camera.goalYaw;
+    camera.pitch = camera.goalPitch;
+  }
 }
 
 /** Frame-rate-independent damping towards the goals. */

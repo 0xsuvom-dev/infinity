@@ -1,0 +1,244 @@
+{
+  "sources": [
+    "pck00011.tpc",
+    "gm_de440.tpc"
+  ],
+  "bodies": {
+    "sun": {
+      "naifId": 10,
+      "equatorialRadiusKm": 695700.0,
+      "polarRadiusKm": 695700.0,
+      "gmKm3S2": 132712440041.27942,
+      "poleRaDeg": [
+        286.13,
+        0.0
+      ],
+      "poleDecDeg": [
+        63.87,
+        0.0
+      ],
+      "poleNutation": [],
+      "rotationDegPerDay": 14.1844
+    },
+    "mercury": {
+      "naifId": 199,
+      "equatorialRadiusKm": 2440.53,
+      "polarRadiusKm": 2438.26,
+      "gmKm3S2": 22031.868551400003,
+      "poleRaDeg": [
+        281.0103,
+        -0.0328
+      ],
+      "poleDecDeg": [
+        61.4155,
+        -0.0049
+      ],
+      "poleNutation": [],
+      "rotationDegPerDay": 6.1385108
+    },
+    "venus": {
+      "naifId": 299,
+      "equatorialRadiusKm": 6051.8,
+      "polarRadiusKm": 6051.8,
+      "gmKm3S2": 324858.592,
+      "poleRaDeg": [
+        272.76,
+        0.0
+      ],
+      "poleDecDeg": [
+        67.16,
+        0.0
+      ],
+      "poleNutation": [],
+      "rotationDegPerDay": -1.4813688
+    },
+    "earth": {
+      "naifId": 399,
+      "equatorialRadiusKm": 6378.1366,
+      "polarRadiusKm": 6356.7519,
+      "gmKm3S2": 398600.43550702266,
+      "poleRaDeg": [
+        0.0,
+        -0.641
+      ],
+      "poleDecDeg": [
+        90.0,
+        -0.557
+      ],
+      "poleNutation": [],
+      "rotationDegPerDay": 360.9856235
+    },
+    "moon": {
+      "naifId": 301,
+      "equatorialRadiusKm": 1737.4,
+      "polarRadiusKm": 1737.4,
+      "gmKm3S2": 4902.80011845755,
+      "poleRaDeg": [
+        269.9949,
+        0.0031
+      ],
+      "poleDecDeg": [
+        66.5392,
+        0.013
+      ],
+      "poleNutation": [
+        [
+          -3.8787,
+          1.5419,
+          125.045,
+          -1935.5364525
+        ],
+        [
+          -0.1204,
+          0.0239,
+          250.089,
+          -3871.072905
+        ],
+        [
+          0.07,
+          -0.0278,
+          260.008,
+          475263.3328725
+        ],
+        [
+          -0.0172,
+          0.0068,
+          176.625,
+          487269.629985
+        ],
+        [
+          0.0072,
+          -0.0029,
+          311.589,
+          964468.49931
+        ],
+        [
+          -0.0052,
+          0.0008,
+          15.134,
+          -5806.6093575
+        ],
+        [
+          0.0043,
+          -0.0009,
+          25.053,
+          473327.79642
+        ]
+      ],
+      "rotationDegPerDay": 13.17635815
+    },
+    "mars": {
+      "naifId": 499,
+      "equatorialRadiusKm": 3396.19,
+      "polarRadiusKm": 3376.2,
+      "gmKm3S2": 42828.37362069909,
+      "poleRaDeg": [
+        317.269202,
+        -0.10927547
+      ],
+      "poleDecDeg": [
+        54.432516,
+        -0.05827105
+      ],
+      "poleNutation": [
+        [
+          0.419057,
+          0.0,
+          79.398797,
+          0.5042615
+        ],
+        [
+          0.0,
+          1.591274,
+          166.325722,
+          0.5042615
+        ]
+      ],
+      "rotationDegPerDay": 350.891982443297
+    },
+    "jupiter": {
+      "naifId": 599,
+      "equatorialRadiusKm": 71492.0,
+      "polarRadiusKm": 66854.0,
+      "gmKm3S2": 126686531.9003704,
+      "poleRaDeg": [
+        268.056595,
+        -0.006499
+      ],
+      "poleDecDeg": [
+        64.495303,
+        0.002413
+      ],
+      "poleNutation": [
+        [
+          0.001432,
+          0.000617,
+          300.323162,
+          262.5475
+        ],
+        [
+          0.00215,
+          0.000926,
+          49.511251,
+          64.3
+        ]
+      ],
+      "rotationDegPerDay": 870.536
+    },
+    "saturn": {
+      "naifId": 699,
+      "equatorialRadiusKm": 60268.0,
+      "polarRadiusKm": 54364.0,
+      "gmKm3S2": 37931206.23436167,
+      "poleRaDeg": [
+        40.589,
+        -0.036
+      ],
+      "poleDecDeg": [
+        83.537,
+        -0.004
+      ],
+      "poleNutation": [],
+      "rotationDegPerDay": 810.7939024
+    },
+    "uranus": {
+      "naifId": 799,
+      "equatorialRadiusKm": 25559.0,
+      "polarRadiusKm": 24973.0,
+      "gmKm3S2": 5793951.256527211,
+      "poleRaDeg": [
+        257.311,
+        0.0
+      ],
+      "poleDecDeg": [
+        -15.175,
+        0.0
+      ],
+      "poleNutation": [],
+      "rotationDegPerDay": -501.1600928
+    },
+    "neptune": {
+      "naifId": 899,
+      "equatorialRadiusKm": 24764.0,
+      "polarRadiusKm": 24341.0,
+      "gmKm3S2": 6835103.145462294,
+      "poleRaDeg": [
+        299.36,
+        0.0
+      ],
+      "poleDecDeg": [
+        43.46,
+        0.0
+      ],
+      "poleNutation": [
+        [
+          0.7,
+          -0.51,
+          357.85,
+          52.316
+        ]
+      ],
+      "rotationDegPerDay": 541.1397757
+    }
+  }
+}

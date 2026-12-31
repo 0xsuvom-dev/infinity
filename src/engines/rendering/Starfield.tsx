@@ -2,7 +2,7 @@ import { useMemo } from 'react';
 import { seededRandom } from '../../utilities/seededRandom';
 
 const STAR_COUNT = 5000;
-const STAR_SPHERE_KM = 5e9;
+const STAR_SPHERE_KM = 5e10;
 const SEED = 20_261_231;
 
 /** Decorative, procedurally placed stars. The HUD labels them as not real. */

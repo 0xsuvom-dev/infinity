@@ -1,44 +1,70 @@
 # Scientific data sources
 
-All values were retrieved on 2026-12-31.
+All sources were retrieved on 2026-12-31. Rebuild with `python3 tools/astronomy/build_ephemeris.py`, and test references with `python3 tools/validation/fetch_fixtures.py`.
 
-## Position models in the application
+## Positions and velocities
 
-| Item | Earth-Moon barycentre | Moon relative to Earth |
-| --- | --- | --- |
-| Source | NASA/JPL Solar System Dynamics, [Approximate Positions of the Planets](https://ssd.jpl.nasa.gov/planets/approx_pos.html), Table 1 | Astronomical Almanac low-precision lunar series |
-| Coverage | 1800 to 2050 | 1950 to 2050 |
-| Frame | Heliocentric, ecliptic and equinox of J2000 | Ecliptic of date, reduced to J2000 by precession in longitude only |
-| Worst error found | 15.3 arcsec, 5,804 km radial, 12,645 km total (Earth) | 0.233 degrees, 480 km radial, 1,524 km total |
+| | |
+| --- | --- |
+| Source | NASA/JPL DE440, NAIF kernel [de440s.bsp](https://naif.jpl.nasa.gov/pub/naif/generic_kernels/spk/planets/de440s.bsp) |
+| Dataset version | `de440s-1950-2050-v1` |
+| Coverage offered | 1950-01-01 to 2050-01-01 |
+| Frame, time, units | Ecliptic and equinox of J2000, TDB, km |
+| Processing | Refitted Chebyshev series, quantized to int32. Checksums and per-body error are in `src/engines/astronomy/data/manifest.json` |
 
-Errors are the maximum over the 13 fixture epochs, not a guaranteed bound. The application supports 1950-01-01 to 2050-01-01, the overlap of both models, and stops time at either end.
+Largest difference from JPL Horizons (DE441) over 11 independent epochs:
 
-The lunar series coefficients were entered from knowledge of the published formula, not copied from a retrieved document. The Horizons comparison is the evidence that they are correct.
+| Body | Km | Body | Km |
+| --- | --- | --- | --- |
+| Mercury | 0.26 | Jupiter | 0.56 |
+| Venus | 0.33 | Saturn | 1.27 |
+| Earth, Moon | 0.33 | Uranus | 2.11 |
+| Mars | 0.36 | Neptune | 3.36 |
 
-Earth is the barycentre minus the Moon's offset scaled by GM(Moon) / (GM(Earth) + GM(Moon)).
+The Moon relative to Earth is within 0.23 km. DE441 shares DE440's observations, so this checks the pipeline, not JPL's own uncertainty.
 
-## Time
+Mars, Jupiter, Saturn, Uranus and Neptune are system barycentres, not planet centres. See decision 9 in [DECISIONS.md](DECISIONS.md) for the offsets.
 
-TDB is approximated as UTC + 69.184 s (37 leap seconds + 32.184 s). This holds from 2017-01-01 until any new leap second. Before 2017 it is too large by up to about 40 s, during which Earth moves about 1,200 km. That is well inside the model error.
-
-## Physical constants
+## Physical data
 
 | Value | Source |
 | --- | --- |
-| GM of Sun, Earth and Moon | NASA NAIF kernel [gm_de440.tpc](https://naif.jpl.nasa.gov/pub/naif/generic_kernels/pck/gm_de440.tpc) |
-| Sun radius 695,700 km | Solar radius reported by JPL Horizons; also the IAU 2015 nominal value |
-| Earth mean radius 6,371.0084 km; Moon mean radius 1,737.4 km | JPL and IAU published values, entered from knowledge. Recheck against a NAIF PCK kernel in Phase 1 |
-| Earth equatorial radius 6,378.137 km | JPL Horizons |
+| Radii, pole direction, rotation rate | NAIF kernel pck00011.tpc. Pole terms under 0.001 degrees are dropped |
+| GM | NAIF kernel gm_de440.tpc |
+| Mass | GM divided by G = 6.67430e-11 (CODATA 2018), whose uncertainty limits mass to about 5 digits |
+| Orbital period, temperature, atmosphere | [NASA NSSDCA fact sheets](https://nssdc.gsfc.nasa.gov/planetary/factsheet/), rounded |
+| Classifications, including the Sun's G2V type | General reference; no single dataset |
 
-## Validation reference
+## Time
 
-`tests/fixtures/horizons-earth-moon.json` holds geometric vectors from the [JPL Horizons API](https://ssd-api.jpl.nasa.gov/doc/horizons.html), ephemeris DE441, ecliptic J2000, TDB, km. Regenerate it with `python3 tools/validation/fetch_horizons_fixture.py`. It is used by tests only and is not shipped.
+- From 1972: UTC with the leap-second table in NAIF kernel naif0012.tls. No leap second after 2017 is assumed; future ones are unpredictable.
+- Before 1972: dates are UT1. TT minus UT1 is interpolated between four historical values entered from knowledge, good to about 1 second.
+- TDB minus TT (under 2 ms) is ignored.
+
+## Events
+
+Calculated from the ephemeris with light time, aberration, precession and main nutation terms. Compared with published values:
+
+| Event | Reference | Agreement |
+| --- | --- | --- |
+| 108 solar eclipses, 2001 to 2049 | NASA Five Millennium Catalog | All found with the same type; times within 2 s |
+| 112 lunar eclipses, 2001 to 2049 | NASA Five Millennium Catalog | All found with the same type; times within 13 s |
+| Equinoxes, solstices, Moon phases (2005, 2026, 2027) | US Naval Observatory | Within 1 minute, the published precision |
+| Oppositions, 2026 to 2027 | JPL Horizons | Within 1 minute |
+| Mercury and Venus transits, 2001 to 2049 | Known transit dates, entered from knowledge | All nine found, no others |
+
+NASA eclipse predictions by Fred Espenak and Jean Meeus, NASA GSFC.
+
+- Eclipse time is when the shadow axis is closest to Earth's centre, or to the Moon's path centre. Times at a place on Earth differ and are not calculated.
+- Future UTC times drift with Earth's rotation, which cannot be predicted exactly.
 
 ## Not real data
 
 - The star background is procedural (fixed seed) and decorative.
 - Body colours are placeholders, not measured albedo.
+- Map mode distances and sizes are deliberately distorted and labelled.
+- The red glow of a lunar eclipse is brighter than in reality.
 
 ## Before release
 
-Usage and attribution conditions for JPL and NAIF data have not been reviewed yet (AST-005).
+Usage and attribution conditions for JPL, NAIF, NSSDCA and USNO data have not been reviewed yet (AST-005).
