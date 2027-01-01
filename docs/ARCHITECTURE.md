@@ -80,6 +80,16 @@ To add a body, add a series to the pipeline and an entry to `BODY_IDS`.
 - `startReplay` swaps `simulation.pilot` for one that follows the recording, and `endReplay` swaps the finished one back. A replay never runs physics or awards points.
 - `enterHangar` shows the ship through a pilot that does not run, with `showcase` set.
 
+## Trip to the Moon
+
+`simulation.trip` exists while the trip is open. `stepMoonTrip` then replaces `stepSimulation`. It never exists together with `pilot`.
+
+- `transfer.ts` is the physics: point gravity of Earth, the Moon and the Sun, relative to Earth, with fourth-order Runge-Kutta. Steps are a fixed part of `bendSeconds`, the time in which the path bends noticeably, so they shorten near a body by themselves.
+- `predict` follows a path ahead. It takes about 0.3 ms, so the plan is recalculated on every slider movement, and the path ahead on every frame of braking.
+- `moonTrip.ts` holds the rules: plan, launch, fuel, braking, advice, winning and losing. Time runs at a part of `bendSeconds` per second of play, so empty stretches pass quickly.
+- `TripView` draws the path relative to Earth, and relative to the Moon once the ship is near it, where the same path looks like an orbit.
+- `trip.events` and `tripMarks` are read by `MoonTrip.tsx` once per frame, as with a flight.
+
 ## Events
 
 `events.ts` finds events by locating zero crossings and minima of angles computed from the ephemeris. It has no tables of dates, so its tests can compare against published catalogues.

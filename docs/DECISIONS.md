@@ -103,3 +103,9 @@ Upgrades make missions easier, which would leave a finished game with nothing to
 
 ### 34. Record the path, not the key presses (2026-12-31)
 A log of inputs is smaller, but replays a different flight as soon as the ship, a mission or the physics is tuned, and browsers may round differently. Snapshots of position, velocity and direction stay true and need no simulation, so a ghost costs almost nothing per frame. PRD E19 suggests both; inputs can be added when long expeditions need them.
+
+### 35. The Moon trip has two controls and one key (2027-01-01)
+PRD Phase 3 asks for a validated orbital trip, which usually means a planner full of numbers. Where to start and how hard to push are enough to hit or miss the Moon, and the drawn path teaches the rest. The departure burn is instant and in the Moon's plane, because neither changes what the player decides.
+
+### 36. Checked against a real spacecraft, not only formulas (2027-01-01)
+A textbook orbit would not reveal a wrong Moon position, time scale or missing Sun. Artemis II flew the same route and its path is public, so the test starts from its recorded position and compares days later.

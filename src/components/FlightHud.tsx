@@ -11,6 +11,7 @@ import { formatDistance } from '../utilities/format';
 import { FlightCard } from './FlightCard';
 import { Hangar } from './Hangar';
 import { MissionPicker } from './MissionPicker';
+import { MoonTrip } from './MoonTrip';
 
 const KEYS: Readonly<Record<string, 'left' | 'right' | 'up' | 'down' | 'boost' | 'brake'>> = {
   ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right', ArrowUp: 'up', KeyW: 'up',
@@ -249,6 +250,7 @@ export function FlightHud() {
   const stage = useUiStore((s) => s.flight?.stage);
   const watching = useUiStore((s) => s.flight?.watching ?? false);
   const hangar = useUiStore((s) => s.hangar);
+  const onTrip = useUiStore((s) => s.trip !== null);
   const muted = useUiStore((s) => s.muted);
   const pauseFlight = useUiStore((s) => s.pauseFlight);
   const toggleMuted = useUiStore((s) => s.toggleMuted);
@@ -265,6 +267,7 @@ export function FlightHud() {
     sound.current = undefined;
   }, []);
 
+  if (onTrip) return <MoonTrip />;
   if (!stage) return hangar ? <Hangar /> : <MissionPicker />;
   return (
     <div className="flight">

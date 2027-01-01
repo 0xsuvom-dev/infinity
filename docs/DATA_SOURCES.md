@@ -86,6 +86,13 @@ Built by `python3 tools/solar/build_solar.py`. Coverage, sources and checksums a
 
 **Check:** 9 cruise epochs and 24 flyby epochs fetched separately from Horizons. Flybys agree within 5 km. All four closest approaches fall within a minute of the published times, and their heights within 5% of the published, rounded ones.
 
+## Artemis II, as a check of the Moon trip
+
+- Source: [JPL Horizons](https://ssd.jpl.nasa.gov/horizons/), target -1024, relative to Earth, retrieved 2027-01-01. Used only in tests, in `tests/fixtures/artemis.json`.
+- Two stretches without large engine burns: 3 to 6 April 2026 on the way out, and 6 to 8 April around the Moon.
+- **Check:** started from the first recorded position, the game's gravity is 158 km off after 74 hours on the way out, and 54 km off after 45 hours around the Moon. The real spacecraft also makes small corrections and vents gas, which the game does not model.
+- The trip starts at 23:54 UTC on 2 April 2026, in the hour in which Artemis II left Earth orbit. Gravity uses the GM values above.
+
 ## Time
 
 - From 1972: UTC with the leap-second table in NAIF kernel naif0012.tls. No leap second after 2017 is assumed; future ones are unpredictable.
@@ -111,6 +118,7 @@ NASA eclipse predictions by Fred Espenak and Jean Meeus, NASA GSFC.
 
 ## Not real data
 
+- In To the Moon: the ship, its fuel of 4.2 km/s, its engine and the starting orbit 185 km up.
 - Everything a mission adds: ship, engine, speeds, gates, rocks at Mars, shield and storm timing. Gravity, sizes, positions and the ring profile in missions are the real data above. The fate of Phobos, breaking apart in tens of millions of years, follows [NASA](https://www.nasa.gov/solar-system/mars-moon-phobos-is-slowly-falling-apart/).
 
 - The star background is procedural (fixed seed) and decorative.

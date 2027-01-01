@@ -1,6 +1,6 @@
 import { BODIES } from '../engines/astronomy/bodies';
 import { MISSIONS } from '../engines/flight/missions';
-import { canBuy, HARD_NEEDS, isOpen, MAX_STARS, pointsLeft, starsOf, totalStars } from '../engines/flight/progress';
+import { canBuy, HARD_NEEDS, isOpen, MAX_STARS, pointsLeft, starsOf, starsOfTrip, totalStars } from '../engines/flight/progress';
 import { UPGRADE_IDS } from '../engines/flight/upgrades';
 import { useUiStore } from '../stores/uiStore';
 
@@ -14,7 +14,7 @@ export function Stars({ count }: { count: number }) {
 
 export function MissionPicker() {
   const progress = useUiStore((s) => s.progress);
-  const { openMission, openHangar, leaveFlight } = useUiStore.getState();
+  const { openMission, openHangar, planTrip, leaveFlight } = useUiStore.getState();
   const upgradeReady = UPGRADE_IDS.some((id) => canBuy(progress, id));
   return (
     <section className="mission-picker" aria-label="Choose a mission">
@@ -22,6 +22,10 @@ export function MissionPicker() {
       <button type="button" className="ship-button" data-ready={upgradeReady} onClick={openHangar}>
         <span>Your ship<small>{upgradeReady ? 'You can buy an upgrade' : 'Upgrades and paint'}</small></span>
         <span>{pointsLeft(progress)} points</span>
+      </button>
+      <button type="button" className="ship-button" onClick={planTrip}>
+        <span>To the Moon<small>Plan a real path, then brake into orbit</small></span>
+        <Stars count={starsOfTrip(progress)} />
       </button>
       <ol>
         {MISSIONS.map(({ id, title, pitch, body, needs }) => {

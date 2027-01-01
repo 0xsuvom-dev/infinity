@@ -28,6 +28,16 @@
 | `M` | Sound on or off |
 | `Enter` | Press the main button on a card |
 
+## To the Moon
+
+| Input | Action |
+| --- | --- |
+| Sliders, or their `−` and `+` buttons | Choose where to start and how hard to push. Arrow keys work on a focused slider |
+| `Enter` | Go |
+| `Space` | Hold to brake near the Moon. Touch screens have a button |
+| `R` or `Esc` | Back to the plan |
+| `M` | Sound on or off |
+
 ## Elsewhere
 
 Everything else is in the menu and the passport, top right. On the start screen, scroll, the arrow keys, Space and Page Down move through the opening sequence; the other shortcuts do nothing there.

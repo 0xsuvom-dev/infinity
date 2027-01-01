@@ -20,6 +20,7 @@ import { add, cross, dot, length, normalize, scale, subtract, type Vec3 } from '
 import { CRAFT_ID, type FocusId } from '../missions/craft';
 import type { Trajectory } from '../missions/trajectory';
 import { flightTime, rotate } from '../flight/flight';
+import { DEPARTURE_MS, moonDistance, moonOrbit, stepTrip, type MoonTrip } from '../flight/moonTrip';
 import { createReplay } from '../flight/replay';
 import type { Performance } from '../flight/upgrades';
 import { startMission, type Mission } from '../flight/missions';
@@ -32,6 +33,11 @@ import { advanceTime, clampToSupportedRange, utcMsToJdTdb } from '../time/time';
 const HANGAR_ANGLE = 2.5;
 const MAP_BLEND_SECONDS = 1.6;
 const MAP_OVERVIEW = { focus: 'sun', distanceKm: 15 * AU_KM, pitch: 0.95 } as const;
+
+/** Where a name belongs on the screen, -1 to 1 along each axis. */
+export interface ScreenMark { x: number; y: number; shown: boolean }
+export type TripMarks = Readonly<Record<'earth' | 'moon' | 'meeting', ScreenMark>>;
+const noMark = (): ScreenMark => ({ x: 0, y: 0, shown: false });
 
 /**
  * Authoritative per-frame state. It lives outside React because it changes every
@@ -60,6 +66,9 @@ export interface Simulation {
   cameraPosition: Vec3;
   /** The game mission in progress. It moves the camera instead of `camera`. */
   pilot: Pilot | undefined;
+  /** The trip to the Moon in progress. It moves time and the distance of `camera`. */
+  trip: MoonTrip | undefined;
+  readonly tripMarks: TripMarks;
   /** The scroll sequence of the start screen. */
   journey: Journey;
   frameStats: FrameStats;
@@ -92,6 +101,8 @@ export function createSimulation(ephemeris: Ephemeris, utcMs: number): Simulatio
     camera,
     cameraPosition: cameraPosition(camera, display.positions),
     pilot: undefined,
+    trip: undefined,
+    tripMarks: { earth: noMark(), moon: noMark(), meeting: noMark() },
     journey: createJourney(),
     frameStats: new FrameStats(),
     drawCalls: 0,
@@ -256,6 +267,7 @@ export function stepSimulation(sim: Simulation, deltaSeconds: number, rate: numb
 
 /** Prepares a new attempt at a game mission, at its place and date. */
 export function enterMission(sim: Simulation, mission: Mission, ship: Performance): Pilot {
+  sim.trip = undefined;
   sim.mapGoal = 0;
   sim.mapBlend = 0;
   setTime(sim, mission.startMs);
@@ -291,6 +303,42 @@ export function stepMission(sim: Simulation, pilot: Pilot, deltaSeconds: number,
   stepPilot(pilot, deltaSeconds, calm);
   setTime(sim, flightTime(pilot.flight));
   sim.cameraPosition = add(sim.states[pilot.flight.spec.body].position, pilotCamera(pilot));
+}
+
+const TRIP_PLAN_KM = 1.2e6;
+const TRIP_PITCH = { plan: 1.3, moon: 0.75 };
+/** The Moon is about here when a ship arrives. */
+const TRIP_SECONDS = 4 * 86_400;
+
+/** Looks down on Earth and the Moon, with the meeting point to the right. */
+export function enterTrip(sim: Simulation, trip: MoonTrip, instant: boolean): void {
+  sim.pilot = undefined;
+  sim.trip = trip;
+  sim.mapGoal = 0;
+  sim.mapBlend = 0;
+  setTime(sim, DEPARTURE_MS);
+  const { yaw } = anglesTowards(trip.skyAt(TRIP_SECONDS).moon);
+  goTo(sim, { focus: 'earth', distanceKm: TRIP_PLAN_KM, yaw: yaw - Math.PI / 2, pitch: TRIP_PITCH.plan }, instant);
+}
+
+/** Advances the trip to the Moon by one frame. The camera keeps the ship and what it flies around in view. */
+export function stepMoonTrip(sim: Simulation, trip: MoonTrip, deltaSeconds: number, instant: boolean): void {
+  stepTrip(trip, deltaSeconds);
+  setTime(sim, DEPARTURE_MS + trip.motion.seconds * 1000);
+  const { camera } = sim;
+  if (trip.phase !== 'plan') {
+    if (trip.arrived && camera.focus !== 'moon') {
+      goTo(sim, { focus: 'moon', distanceKm: camera.distanceKm, pitch: TRIP_PITCH.moon }, instant);
+    }
+    const reach = trip.phase === 'won'
+      ? moonOrbit(trip).highKm + BODIES.moon.radiusKm
+      : trip.arrived ? moonDistance(trip) : length(trip.motion.position);
+    camera.goalDistanceKm = trip.arrived
+      ? Math.min(Math.max(reach * 3, 9000), 160_000)
+      : Math.min(Math.max(reach * 4, 45_000), TRIP_PLAN_KM);
+  }
+  updateOrbitCamera(camera, deltaSeconds);
+  sim.cameraPosition = cameraPosition(camera, sim.display.positions);
 }
 
 /** The running simulation. Components that read it mount only after `startSimulation`. */

@@ -7,7 +7,7 @@ Base scope and exit criteria are in [PRD section 43](PRD.md). This file sets the
 | 0. Project foundation | | Complete |
 | 1. Astronomical foundation (v0.1) | Event calendar, shareable views, saved views, Earth comparison | Complete |
 | 2. Cinematic presentation | First historical mission, universe passport, HDR exposure, planetary rings | In progress |
-| 3. Spaceflight engine (v0.2) | Lambert planner, rule-based assistant, flight recording, Science Lab, Lagrange points, light-delay read-out | In progress: arcade missions first |
+| 3. Spaceflight engine (v0.2) | Lambert planner, rule-based assistant, flight recording, Science Lab, Lagrange points, light-delay read-out | In progress: arcade missions and a validated trip to the Moon are done |
 | 4. Planetary exploration (v0.3) | Shareable surface positions | Not started |
 | 5. Spacecraft engineering | Component health model that later drives failures | Not started |
 | 6. Career and science | Emergencies, life support, interiors, crew, instruments, communication network, mysteries, replay interface | Not started |

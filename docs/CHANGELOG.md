@@ -3,6 +3,7 @@
 ## Unreleased
 
 - **Play:** fly your own ship in six missions. Race low around Earth, skim the far side of the Moon, dodge a shattered moon at Mars, dive through the gaps in Saturn's rings, graze Jupiter before the shield fails, and outrun a solar storm to Mercury's shadow. Each has a time limit, three stars and a saved best time.
+- **To the Moon:** choose where to fire the engine and how hard, and watch the real path bend. Then fly for four days in half a minute and brake into orbit around the Moon before the fuel runs out.
 - **Your ship:** every flight earns points, even a crash. Spend them on engine, battery, steering and armour. Stars open missions, paints and a hard version of each mission.
 - **Race yourself:** your best flight flies beside you as a blue ship, and each gate shows how far ahead or behind you are.
 - **Replay:** watch any flight or crash again from five cameras.

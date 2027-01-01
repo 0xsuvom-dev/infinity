@@ -57,7 +57,7 @@ describe('unlocks', () => {
     }
     // Two stars per mission, as the slow test pilot gets, are enough for all missions.
     MISSIONS.forEach(({ needs }, i) => expect(needs).toBeLessThanOrEqual(i * 2));
-    expect(MAX_STARS).toBe(36);
+    expect(MAX_STARS).toBe(39);
     for (const { needs } of PAINTS) expect(needs).toBeLessThanOrEqual(MAX_STARS);
   });
 

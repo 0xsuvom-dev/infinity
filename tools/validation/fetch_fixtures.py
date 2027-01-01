@@ -2,7 +2,7 @@
 """Fetch independent reference data for the tests. Standard library only.
 
 Run from the repository root: python3 tools/validation/fetch_fixtures.py
-Writes horizons.json, rotation.json, voyager.json and events.json to tests/fixtures.
+Writes horizons.json, rotation.json, voyager.json, artemis.json and events.json to tests/fixtures.
 """
 
 import datetime
@@ -29,6 +29,9 @@ CRUISE = [2443400.37, 2443700.81, 2444300.19, 2445300.63, 2446900.27, 2449000.91
           2461200.25, 2466000.77]
 FLYBYS = {"jupiter": (599, 2444064.4375), "saturn": (699, 2444842.6424), "uranus": (799, 2446455.2500),
           "neptune": (899, 2447763.6646)}
+# Artemis II between its engine burns, which Horizons lists: after leaving Earth orbit until the
+# only outbound correction, and from there past the Moon until the first one on the way back.
+COASTS = {"outbound": ("2026-04-03 01:00", "2026-04-06 03:00"), "flyby": ("2026-04-06 03:10", "2026-04-08 00:00")}
 YEARS = [2005, 2026, 2027]
 MONTHS = "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split()
 
@@ -90,6 +93,21 @@ def write_voyager(retrieved: str) -> None:
         "heliocentric": voyager("500@10", CRUISE),
         "flybys": {name: voyager(f"500@{code}", [round(jd + h / 24, 6) for h in (-31.3, -7.7, -0.9, 0.4, 5.3, 47.1)])
                    for name, (code, jd) in FLYBYS.items()},
+    })
+
+
+def write_artemis(retrieved: str) -> None:
+    coasts = {}
+    for name, (start, stop) in COASTS.items():
+        rows = horizons(-1024, CENTER="500@399", EPHEM_TYPE="VECTORS", START_TIME=start, STOP_TIME=stop,
+                        STEP_SIZE="10", TIME_TYPE="TDB", REF_PLANE="ECLIPTIC", REF_SYSTEM="ICRF",
+                        VEC_TABLE="2", OUT_UNITS="KM-S")
+        coasts[name] = [{"jdTdb": float(row[0]), "positionKm": [float(v) for v in row[2:5]],
+                         "velocityKmS": [float(v) for v in row[5:8]]} for row in rows]
+    write("artemis", {
+        "source": "NASA/JPL Horizons, target -1024 (Artemis II), geocentric geometric states, ecliptic J2000, TDB, km and km/s",
+        "retrieved": retrieved,
+        "coasts": coasts,
     })
 
 
@@ -174,6 +192,7 @@ def main() -> None:
         "subSolar": sub_solar_points(),
     })
     write_voyager(retrieved)
+    write_artemis(retrieved)
     solar = eclipses("SEcat5/SE2001-2100.html", 5)
     lunar = eclipses("LEcat5/LE2001-2100.html", 5)
     if len(solar) < 100 or len(lunar) < 100:

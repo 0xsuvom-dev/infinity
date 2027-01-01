@@ -21,6 +21,7 @@ import {
   simulation,
   stateOf,
   stepMission,
+  stepMoonTrip,
   stepSimulation,
   telescopeLostSun,
   turnCamera,
@@ -38,6 +39,7 @@ import { createSunlightUniforms, SUN_IRRADIANCE } from './sunlight';
 import { createVoyager } from './spacecraft';
 import { SunView } from './sunView';
 import { createSurfaceMaterial, sunlightOf } from './surfaceMaterial';
+import { TripView } from './tripView';
 import { useSurfaceMaps } from './useSurfaceMaps';
 
 /** Only Earth and the Moon can shadow each other here; the giants' moons are not modelled yet. */
@@ -71,7 +73,7 @@ export function SolarScene() {
   const shift = useRef(useUiStore.getState().screen === 'start' ? START_SHIFT : 0);
   const lower = useRef(0);
   const exposure = useRef<number | undefined>(undefined);
-  const flying = useUiStore((s) => s.flight !== null);
+  const flying = useUiStore((s) => s.flight !== null || s.trip !== null);
   const steps = useUiStore((s) => s.quality.atmosphereSteps);
 
   const sphere = useMemo(() => new SphereGeometry(1, 192, 96), []);
@@ -83,6 +85,7 @@ export function SolarScene() {
     [renderer],
   );
   const flight = useMemo(() => new FlightView(), []);
+  const tripView = useMemo(() => new TripView(), []);
   const sunlight = useMemo(() => mapBodies(() => createSunlightUniforms()), []);
   const sun = useMemo(() => new SunView(sphere), [sphere]);
   const surfaces = useMemo(
@@ -98,10 +101,10 @@ export function SolarScene() {
 
   useEffect(
     () => () => {
-      for (const resource of [sphere, ringGeometry, ringMap, sun, ringMaterial, voyager, flight]) resource.dispose();
+      for (const resource of [sphere, ringGeometry, ringMap, sun, ringMaterial, voyager, flight, tripView]) resource.dispose();
       for (const id of BODY_IDS) surfaces[id].dispose();
     },
-    [sphere, ringGeometry, ringMap, sun, ringMaterial, voyager, flight, surfaces],
+    [sphere, ringGeometry, ringMap, sun, ringMaterial, voyager, flight, tripView, surfaces],
   );
   useEffect(
     () => () => {
@@ -116,9 +119,10 @@ export function SolarScene() {
     const atStart = ui.screen === 'start';
     const { journey } = simulation;
     const calm = prefersReducedMotion();
-    const { pilot } = simulation;
+    const { pilot, trip } = simulation;
     // Slow frames slow the game down instead of making the ship jump.
     if (pilot) stepMission(simulation, pilot, Math.min(delta, 0.1), calm);
+    else if (trip) stepMoonTrip(simulation, trip, Math.min(delta, 0.1), calm);
     else if (stepSimulation(simulation, delta, currentRate(ui))) ui.stopAtTimeLimit();
     if (atStart && !journey.start && !prefersReducedMotion()) {
       turnCamera(START_TURN_RATE * Math.min(delta, 0.1), 0);
@@ -196,6 +200,10 @@ export function SolarScene() {
       gl, pilot?.running === false && ui.flight?.stage === 'paused' ? 0 : Math.min(delta, 0.1), calm,
       ui.progress.paint,
     );
+    tripView.update(
+      trip, states.earth.position, cameraPosition,
+      craftSunlight(length(states.earth.position), exposure.current), gl, Math.min(delta, 0.1), calm, ui.progress.paint,
+    );
     // The camera never leaves the render origin; only its orientation changes.
     if (pilot) {
       const lost = pilot.flight.phase === 'lost';
@@ -208,7 +216,7 @@ export function SolarScene() {
       camera.updateMatrixWorld();
     }
     // The start screen puts Earth to the right of the title, then it glides to the middle.
-    const shiftGoal = atStart ? START_SHIFT : ui.screen === 'flight' && ui.flight?.stage !== 'flying' && !pilot?.replay ? BRIEFING_SHIFT : 0;
+    const shiftGoal = atStart ? START_SHIFT : ui.screen === 'flight' && ui.flight?.stage !== 'flying' && !pilot?.replay && ui.trip?.stage !== 'flying' ? BRIEFING_SHIFT : 0;
     const ease = prefersReducedMotion() ? 1 : 1 - Math.exp(-delta / SHIFT_SECONDS);
     shift.current += (shiftGoal - shift.current) * ease;
     if (Math.abs(shift.current - shiftGoal) < 1e-4) shift.current = shiftGoal;
@@ -219,6 +227,7 @@ export function SolarScene() {
     view.zoom = pilot ? pilot.zoom : simulation.camera.magnification;
     view.setViewOffset(width, height, -shift.current * width, -lower.current * height, width, height);
     if (pilot) flight.mark(pilot, place, cameraPosition, view);
+    if (trip) tripView.mark(trip, states.earth.position, cameraPosition, view, simulation.tripMarks);
     updateLabels(simulation, view, size.width, size.height, atStart ? 'start' : ui.panel === null ? 'clear' : 'panel');
 
     simulation.frameStats.record(delta * 1000);
@@ -259,6 +268,7 @@ export function SolarScene() {
       })}
       <primitive object={voyager.group} />
       <primitive object={flight.group} />
+      <primitive object={tripView.group} />
       <Orbits />
       <MissionPath />
       <Bloom />

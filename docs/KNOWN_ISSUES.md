@@ -11,7 +11,7 @@
 - Saturn's F ring looks dashed from far away because it is thinner than a pixel.
 - Voyager 2's path until August 1989 is a reconstruction JPL calls rough, and future positions are predictions.
 - Missions: the ship, its engine, its speed, the gates, the speed lines and the rocks at Mars are invented. Time runs 60 to 420 times faster. The interface says so.
-- Missions: the flight computer turns the direction of flight towards the nose, so orbits cannot be coasted as in reality. There is no fuel mass, no torque and no Earth-to-Moon transfer.
+- Missions: the flight computer turns the direction of flight towards the nose, so orbits cannot be coasted as in reality. There is no fuel mass and no torque.
 - Missions: gravity uses the planet positions of the mission's start for the whole flight, which lasts less than ten hours of simulated time.
 - Missions: a crash into Saturn's rings needs a place that blocks about 40% of light or more. The thin C ring and the Cassini Division can be crossed freely, which a real ship could not count on.
 - Missions: upgrades, armour and paint are invented. The interface says so.
@@ -20,6 +20,10 @@
 - Missions: progress is kept in this browser only and can be edited there. Points spent in two open tabs at once are merged, which can leave the balance at zero until more are earned.
 - Missions: difficulty, prices and unlocks were tuned with an automatic pilot, one perfect and one with slow reactions. People have not played them yet. There is no gamepad support or key rebinding.
 - Missions: the darkness of night sides is reduced, so that the ground can be seen.
+- To the Moon: the push that leaves Earth is instant, and its orbit around Earth lies in the plane of the Moon's path. Real launches are tilted against it. Earth, the Moon and the Sun pull as points, so the flattening of Earth and the lumps in the Moon's gravity are missing.
+- To the Moon: the ship is invented and drawn much larger than it is. Its fuel is a budget of speed changes, and its mass does not change. Ship upgrades have no effect here.
+- To the Moon: the trip ends in orbit. There is no landing, return, other date or other destination, and it cannot be replayed.
+- To the Moon: tuned with an automatic pilot. People have not played it yet.
 - Voyager 2 is NASA's model, but how its surfaces shine is approximate, and its reflections are a generic glow instead of the real surroundings. Its antenna always points at Earth; the real spacecraft sometimes turned away. Planets cast no shadow on it.
 - The planets' moons, apart from Earth's, are missing from the flybys. So are the rings of Jupiter, Uranus and Neptune.
 - Launch itself is not shown. The path begins 63 minutes later.

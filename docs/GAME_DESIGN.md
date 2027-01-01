@@ -38,6 +38,19 @@ Short flights that test skill. The first is one click away. The loop is: fly, fa
 - The hard version has smaller gates, a shorter clock and more rocks. It must earn three stars with the perfect pilot in a fully upgraded ship.
 - To add a mission, add an entry to `MISSIONS` and a course to `courseFor`; the tests then fly it.
 
+## To the Moon
+
+A slower kind of play: think, commit, then one tense moment. It uses real orbital motion, unlike the missions.
+
+1. **Plan.** Two sliders, where to start and how hard to push. The line and one sentence answer at once: too weak, too early, too late, a hit, or a good pass.
+2. **Coast.** Three to four days pass in about half a minute.
+3. **Brake.** Hold one key when lowest over the Moon, until the path closes. Too short and the ship flies past; too long and it falls.
+
+- The first plan misses on purpose. Any plan can be flown, because a failure explains more than a disabled button.
+- Stars are for fuel left: one for orbit, two for 0.5 km/s, three for 0.7 km/s. A gentle start and a low pass save fuel, as in reality.
+- It earns 100 points for orbit and 50 per star, 50 for reaching the Moon and 20 for trying. It is open from the start and its stars count towards missions.
+- An automatic pilot with half a second of delay earns three stars with a good plan.
+
 ## Points, stars and the ship
 
 Two rewards with separate jobs, so that neither has to be explained twice.

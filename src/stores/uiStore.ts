@@ -10,10 +10,11 @@ import { zoomBy } from '../engines/camera/orbitCamera';
 import { starsFor, type Loss, type Stars } from '../engines/flight/flight';
 import { missionById, MISSION_IDS, type MissionId } from '../engines/flight/missions';
 import {
-  buy, isOpen, loadProgress, newlyOpen, paintOpen, recordFlight, storeProgress, versionOf, withSaved,
+  buy, isOpen, loadProgress, newlyOpen, paintOpen, recordFlight, recordTrip, storeProgress, totalStars, versionOf, withSaved,
   type Progress,
 } from '../engines/flight/progress';
 import { loadRun, storeRun } from '../engines/flight/recording';
+import { createTrip, launch, starsForFuel, type TripLoss } from '../engines/flight/moonTrip';
 import { performanceOf, type PaintId, type UpgradeId } from '../engines/flight/upgrades';
 import { loadQuality, storeQuality, type Quality } from '../engines/rendering/quality';
 import {
@@ -28,6 +29,7 @@ import {
   enterHangar,
   endReplay,
   enterMission,
+  enterTrip,
   goTo,
   goToBody,
   goToFacing,
@@ -84,10 +86,25 @@ export interface FlightState {
   readonly watching?: boolean;
 }
 
+/** A trip to the Moon. */
+export interface TripState {
+  readonly stage: 'plan' | 'flying' | 'won' | 'lost';
+  readonly loss?: TripLoss;
+  readonly stars?: Stars;
+  readonly points?: number;
+  readonly opened?: readonly string[];
+}
+
 interface UiState {
   /** On `flight` without a `flight`, the player picks a mission. */
   screen: 'start' | 'explore' | 'flight';
   flight: FlightState | null;
+  /** Only without a `flight`. */
+  trip: TripState | null;
+  /** Opens the trip, or goes back to its plan. */
+  planTrip: () => void;
+  launchTrip: () => void;
+  endTrip: () => void;
   /** The ship and its upgrades are on screen. Only without a `flight`. */
   hangar: boolean;
   progress: Progress;
@@ -216,29 +233,57 @@ export const useUiStore = create<UiState>()((set, get) => ({
   // A shared link goes straight to its view.
   screen: window.location.hash.length > 1 ? 'explore' : 'start',
   flight: null,
+  trip: null,
+  planTrip: () => {
+    enterTrip(simulation, createTrip(simulation.ephemeris, simulation.trip?.plan), prefersReducedMotion());
+    set({
+      screen: 'flight', flight: null, hangar: false, trip: { stage: 'plan' }, focus: 'earth',
+      panel: null, map: false, tour: null, message: '', live: false, atTimeLimit: false,
+    });
+  },
+  launchTrip: () => {
+    if (!simulation.trip || get().trip?.stage !== 'plan') return;
+    launch(simulation.trip);
+    set({ trip: { stage: 'flying' } });
+  },
+  endTrip: () => {
+    const { trip } = simulation;
+    if (!trip || (trip.phase !== 'won' && trip.phase !== 'lost')) return;
+    const before = withSaved(window.localStorage, get().progress);
+    const { progress, points } = recordTrip(before, trip);
+    set({
+      trip: {
+        stage: trip.phase, points, opened: newlyOpen(before, progress),
+        ...(trip.loss && { loss: trip.loss }), ...(trip.phase === 'won' && { stars: starsForFuel(trip.fuel) }),
+      },
+      progress,
+      progressSaved: storeProgress(window.localStorage, progress),
+    });
+  },
   hangar: false,
   progress: loadProgress(window.localStorage),
   progressSaved: true,
   muted: loadSwitch(MUTED_KEY, false),
   playMissions: () => {
     const [first] = MISSION_IDS;
-    if (Object.keys(get().progress.best).length === 0) get().openMission(first);
+    if (totalStars(get().progress) === 0) get().openMission(first);
     else get().chooseMission();
   },
   chooseMission: () => {
     const focus = get().flight ? missionById(get().flight?.id ?? 'first-flight').body : get().focus;
     simulation.pilot = undefined;
+    simulation.trip = undefined;
     get().returnToNow();
     simulation.mapGoal = 0;
     const place = focus === CRAFT_ID ? 'earth' : focus;
     goToBody(simulation, place, prefersReducedMotion());
-    set({ screen: 'flight', flight: null, hangar: false, panel: null, map: false, focus: place });
+    set({ screen: 'flight', flight: null, trip: null, hangar: false, panel: null, map: false, focus: place });
   },
   openHangar: () => {
     const mission = missionById('first-flight');
     enterHangar(simulation, mission, performanceOf(get().progress.levels));
     set({
-      screen: 'flight', flight: null, hangar: true, focus: mission.body,
+      screen: 'flight', flight: null, trip: null, hangar: true, focus: mission.body,
       panel: null, map: false, tour: null, message: '', live: false, atTimeLimit: false,
     });
   },
@@ -257,7 +302,7 @@ export const useUiStore = create<UiState>()((set, get) => ({
     const mission = versionOf(id, hard);
     enterMission(simulation, mission, performanceOf(get().progress.levels));
     set({
-      screen: 'flight', flight: { id, hard, stage: 'briefing' }, hangar: false, focus: mission.body,
+      screen: 'flight', flight: { id, hard, stage: 'briefing' }, trip: null, hangar: false, focus: mission.body,
       panel: null, map: false, tour: null, message: '', live: false, atTimeLimit: false,
     });
   },
@@ -392,6 +437,7 @@ export const useUiStore = create<UiState>()((set, get) => ({
   },
   showStart: () => {
     simulation.pilot = undefined;
+    simulation.trip = undefined;
     get().returnToNow();
     if (get().map) get().toggleMap();
     goToBody(simulation, 'earth', prefersReducedMotion());

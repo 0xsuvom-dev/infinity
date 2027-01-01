@@ -1,5 +1,6 @@
 import { starsFor, type Flight, type Stars } from './flight';
 import { hardVersion, MISSION_IDS, MISSIONS, missionById, type Mission, type MissionId } from './missions';
+import { FUEL_KM_S, starsForFuel, type MoonTrip } from './moonTrip';
 import { MAX_LEVEL, PAINTS, UPGRADE_COSTS, UPGRADE_IDS, type Levels, type PaintId, type UpgradeId } from './upgrades';
 
 type Times = Readonly<Partial<Record<MissionId, number>>>;
@@ -9,6 +10,8 @@ export interface Progress {
   /** Best time of each mission, in seconds. */
   readonly best: Times;
   readonly hard: Times;
+  /** Most fuel left after reaching Moon orbit, km/s. Undefined until then. */
+  readonly moonFuel?: number;
   /** All points ever earned. What is left to spend follows from the upgrades. */
   readonly earned: number;
   readonly levels: Levels;
@@ -41,9 +44,12 @@ export function starsOf(progress: Progress, id: MissionId, hard = false): Stars 
   return time === undefined ? 0 : starsFor(versionOf(id, hard), time);
 }
 
+export const starsOfTrip = ({ moonFuel }: Progress): Stars | 0 =>
+  moonFuel === undefined ? 0 : starsForFuel(moonFuel);
+
 export const totalStars = (progress: Progress): number =>
-  MISSION_IDS.reduce((sum, id) => sum + starsOf(progress, id) + starsOf(progress, id, true), 0);
-export const MAX_STARS = MISSION_IDS.length * 6;
+  MISSION_IDS.reduce<number>((sum, id) => sum + starsOf(progress, id) + starsOf(progress, id, true), starsOfTrip(progress));
+export const MAX_STARS = MISSION_IDS.length * 6 + 3;
 
 /** Stars in the normal version that open the hard one. */
 export const HARD_NEEDS = 2;
@@ -90,6 +96,18 @@ export function recordFlight(
     ? { ...progress[part], [id]: Math.min(flight.elapsed, progress[part][id] ?? Infinity) }
     : progress[part];
   return { progress: { ...progress, [part]: times, earned: progress.earned + points }, points };
+}
+
+const TRIP_POINTS = { tried: 20, arrived: 50, orbit: 100, star: 50 };
+/** Adds what a trip to the Moon earned. */
+export function recordTrip(progress: Progress, { phase, arrived, fuel }: MoonTrip): { progress: Progress; points: number } {
+  if (phase !== 'won') {
+    const points = arrived ? TRIP_POINTS.arrived : TRIP_POINTS.tried;
+    return { progress: { ...progress, earned: progress.earned + points }, points };
+  }
+  const points = TRIP_POINTS.orbit + TRIP_POINTS.star * starsForFuel(fuel);
+  const moonFuel = Math.max(fuel, progress.moonFuel ?? 0);
+  return { progress: { ...progress, moonFuel, earned: progress.earned + points }, points };
 }
 
 /** What `after` can do that `before` could not, in words. */
@@ -141,10 +159,11 @@ export function loadProgress(store: Store): Progress {
     }, 0);
     return { ...old, earned };
   }
-  const { earned, levels, paint } = saved;
+  const { earned, levels, paint, moonFuel } = saved;
   const progress: Progress = {
     best,
     hard: readTimes(saved['hard'], true),
+    ...(typeof moonFuel === 'number' && moonFuel >= 0 && moonFuel < FUEL_KM_S && { moonFuel }),
     earned: typeof earned === 'number' && Number.isFinite(earned) && earned > 0 ? Math.floor(earned) : 0,
     levels: Object.fromEntries(
       UPGRADE_IDS.map((id) => {
@@ -172,6 +191,7 @@ export function withSaved(store: Store, mine: Progress): Progress {
   return {
     best: faster(mine.best, other.best),
     hard: faster(mine.hard, other.hard),
+    ...((mine.moonFuel ?? other.moonFuel) !== undefined && { moonFuel: Math.max(mine.moonFuel ?? 0, other.moonFuel ?? 0) }),
     earned: Math.max(mine.earned, other.earned),
     levels: Object.fromEntries(
       UPGRADE_IDS.map((id) => [id, Math.max(mine.levels[id], other.levels[id])]),

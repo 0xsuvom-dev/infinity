@@ -207,3 +207,53 @@ test('says so when the Voyager 2 model cannot be loaded', async ({ page }) => {
   await expect(page.getByText('The picture of Voyager 2 could not be loaded.')).toBeVisible();
   errors = [];
 });
+
+const toTheMoon = async (page: Page) => {
+  await play(page);
+  await page.getByRole('button', { name: 'All missions' }).click();
+  await page.getByRole('button', { name: /^To the Moon/ }).click();
+  await expect(page.getByRole('form', { name: 'Plan your trip' })).toBeVisible();
+};
+
+test('plans a trip to the Moon, brakes into orbit and keeps the stars', async ({ page }, info) => {
+  test.setTimeout(150_000);
+  await toTheMoon(page);
+  const forecast = page.getByRole('status');
+  await expect(forecast).toContainText('Too weak');
+  await page.getByLabel('How hard to push', { exact: true }).fill('3.15');
+  await page.getByLabel('Where to start', { exact: true }).fill('46');
+  await expect(forecast).toContainText('You hit the Moon');
+  await page.getByLabel('Where to start', { exact: true }).fill('47.4');
+  await page.getByRole('button', { name: 'Where to start: a little more' }).click();
+  await expect(forecast).toContainText('Good to go');
+  await page.screenshot({ path: info.outputPath('moon-plan.png') });
+  await page.getByRole('button', { name: 'Go', exact: true }).click();
+
+  await expect(forecast).toContainText('Hold Space', { timeout: 100_000 });
+  await page.keyboard.down('Space');
+  await expect(forecast).toContainText('Let go', { timeout: 30_000 });
+  await page.keyboard.up('Space');
+  const result = page.getByRole('region', { name: 'Result' });
+  await expect(result).toContainText('You are in orbit around the Moon');
+  await expect(result).toContainText('3.8 days');
+  await page.waitForTimeout(1500);
+  await page.screenshot({ path: info.outputPath('moon-orbit.png') });
+
+  await page.waitForLoadState('networkidle');
+  await page.reload();
+  await play(page);
+  await expect(page.getByRole('heading', { name: /^Missions/ })).toContainText('/39');
+  await expect(page.getByRole('button', { name: /^To the Moon.*[123] of 3 stars/ })).toBeVisible();
+});
+
+test('goes back to the same plan, and leaves the trip', async ({ page }) => {
+  await toTheMoon(page);
+  await page.getByLabel('How hard to push', { exact: true }).fill('3.2');
+  await page.getByRole('button', { name: 'Go anyway' }).click();
+  await expect(page.getByText('Day 1')).toBeVisible();
+  await page.keyboard.press('r');
+  await expect(page.getByLabel('How hard to push', { exact: true })).toHaveValue('3.2');
+  await page.getByRole('button', { name: 'All missions' }).click();
+  await page.getByRole('button', { name: /^First flight/ }).first().click();
+  await expect(page.getByRole('heading', { name: 'First flight' })).toBeVisible();
+});

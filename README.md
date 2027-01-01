@@ -2,7 +2,7 @@
 
 **Explore the universe. Engineer your journey.**
 
-A scientifically grounded universe exploration game for desktop browsers. It is in early development: today you can fly a ship through six short missions, explore the Sun, Moon and eight planets at true scale on any date from 1950 to 2050, using NASA/JPL positions, and jump to eclipses and other events.
+A scientifically grounded universe exploration game for desktop browsers. It is in early development: today you can fly a ship through six short missions, plan a trip to the Moon and brake into its orbit, explore the Sun, Moon and eight planets at true scale on any date from 1950 to 2050, using NASA/JPL positions, and jump to eclipses and other events.
 
 ## Run it
 

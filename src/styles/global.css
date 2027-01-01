@@ -517,3 +517,29 @@ p.praise { color: var(--cyan); }
 .instruments[data-stage='replay'] > :is(.gauges, .touch-boost, .flash) { visibility: hidden; }
 .replay-label { position: absolute; bottom: var(--edge); left: 50%; translate: -50% 0; font-size: 1.25rem; color: var(--text-muted); text-shadow: 0 0 8px var(--ink); }
 .flight-card .link { padding: 0; border: 0; background: none; color: var(--cyan); text-decoration: underline; font-size: inherit; }
+
+/* Trip to the Moon */
+.ship-button + .ship-button { margin-top: 0.4rem; }
+.trip { position: absolute; inset: 0; overflow: hidden; pointer-events: none; text-shadow: 0 0 8px var(--ink), 0 0 3px var(--ink); }
+.trip :is(.flight-card, .flight-tools) { pointer-events: auto; }
+.trip-mark { position: absolute; translate: -50% 0.9rem; font-size: 1rem; color: var(--text-muted); white-space: nowrap; }
+.trip-mark.meeting { color: var(--text); }
+.trip-mark.meeting i { position: absolute; top: -1.9rem; left: 50%; width: 2rem; height: 2rem; translate: -50% 0; border: 1px dashed; border-radius: 50%; }
+.trip-day { position: absolute; top: var(--edge); left: 50%; translate: -50% 0; font-size: 2rem; }
+.trip-advice { position: absolute; top: 16%; left: 50%; translate: -50% 0; font-size: 1.75rem; font-weight: 600; color: var(--cyan); text-align: center; }
+.trip-advice[data-urgent='true'] { color: var(--amber); }
+.dial { display: grid; grid-template-columns: 2.4rem 1fr 2.4rem; align-items: center; gap: 0.3rem 0.7rem; margin-top: 1rem; }
+.dial :is(label, span) { grid-area: 1 / 1 / 2 / 4; }
+.dial label { justify-self: start; font-size: 1.125rem; }
+.dial span { justify-self: end; font-variant-numeric: tabular-nums; color: var(--text-muted); }
+.dial button { padding: 0.3rem 0; text-align: center; border: 1px solid var(--line); border-radius: 4px; }
+.dial button:hover { border-color: var(--cyan); }
+.dial input { width: 100%; accent-color: var(--cyan); }
+.trip-card .forecast { min-height: 3.2em; color: var(--amber); }
+.trip-card .forecast[data-good='true'] { color: var(--cyan); }
+@media (pointer: coarse) { .trip .touch-boost { display: block; pointer-events: auto; } }
+@media (max-height: 500px) {
+  .trip-advice { font-size: 1.25rem; }
+  .trip-card h2 + p { display: none; }
+  .trip-card .forecast { min-height: 0; }
+}

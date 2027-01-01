@@ -1,6 +1,6 @@
 # Progress
 
-**Active phase:** 3, Spaceflight. Six playable missions are built, ahead of the engineering-grade flight model. Phase 2 lacks only its trial with new players.
+**Active phase:** 3, Spaceflight. Six arcade missions and a real trip to the Moon are playable. Phase 2 lacks only its trial with new players.
 
 ## Phase 3 so far (2026-12-31)
 
@@ -9,8 +9,9 @@
 - Points for every flight, four ship upgrades, five paints, and missions that open with stars
 - Every flight is recorded: race your best one as a ghost ship, and watch any flight or crash again
 - Sound made in the browser
+- To the Moon (2027-01-01): plan a path from Earth orbit, coast for days, and brake by hand into Moon orbit. The physics is checked against the recorded flight of Artemis II
 
-Phase 3's exit criterion is not met: there is no Earth-to-Moon transfer, fuel mass, attitude dynamics or orbit planning yet.
+Phase 3's exit criterion, a player-controlled and validated orbital trip, is met by To the Moon. Still missing from the phase: fuel mass, attitude dynamics, and planning for other destinations.
 
 ## Phase 2 so far (2026-12-31)
 
@@ -43,7 +44,7 @@ Application, architecture, tests, documentation and performance baseline.
 
 ## Next
 
-1. Let 3 to 5 people play the missions without help. Note where they crash, what they repeat and when they stop, then adjust difficulty, prices and the stars that open each mission.
+1. Let 3 to 5 people play the missions and the Moon trip without help. Note where they crash, what they repeat and when they stop, then adjust difficulty, prices and the stars that open each mission.
 2. Tune the feel of steering and boost from that.
 3. Firefox and real Safari tests.
 
